@@ -48,7 +48,7 @@ Benchmark: **SemBench** ([VLDB 2026](https://arxiv.org/abs/2511.01716), [SemBenc
 
 ## 2. Results by scenario
 
-Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, the best quality is $`\color{RoyalBlue}\mathbf{blue\ bold}`$, and a system that has both (fastest *and* best quality, i.e. it dominates every other system on that query) is shown in a $`\colorbox{LimeGreen}{$\color{black}\textsf{green}$}`$ cell. Speed-up = other system ÷ Skein.
+Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, the best quality is $`\color{RoyalBlue}\mathbf{blue\ bold}`$, and a system that has both (fastest *and* best quality, i.e. it dominates every other system on that query) is shown in $`\color{ForestGreen}\mathbf{green\ bold}`$. Speed-up = other system ÷ Skein.
 
 ### animals
 
@@ -60,7 +60,7 @@ Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, th
 
 | query | task | metric | Skein | Flock | LOTUS | PZ |
 |---|---|---|---|---|---|---|
-| Q1 | image filter + COUNT: *How many zebra pictures?* | RE ↓ | $`\color{RoyalBlue}\mathbf{0.27}`$ · 11 s | $`\color{RoyalBlue}\mathbf{0.27}`$ · 42 s | $`\color{RoyalBlue}\mathbf{0.27}`$ · 60 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.27}\ \cdot\ \mathbf{10\,s}$}`$ |
+| Q1 | image filter + COUNT: *How many zebra pictures?* | RE ↓ | $`\color{RoyalBlue}\mathbf{0.27}`$ · 11 s | $`\color{RoyalBlue}\mathbf{0.27}`$ · 42 s | $`\color{RoyalBlue}\mathbf{0.27}`$ · 60 s | $`\color{ForestGreen}\mathbf{0.27\ \cdot\ 10\,s}`$ |
 | Q3 | image filter + GROUP BY/arg-max: *City with most zebra pictures* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 8.3 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 29 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 48 s | 0.00 · **3.2 s** |
 | Q7 | 2 image filters + set intersection: *Cities where zebras and impalas co-occur* | F1 ↑ | 0.89 · 16 s | 0.89 · 56 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 105 s | 0.89 · **15 s** |
 | Q10 | image filter + GROUP BY/arg-max: *City and station with most zebra pictures* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 8.7 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 28 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 49 s | 0.00 · **5.3 s** |
@@ -77,12 +77,12 @@ Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, th
 
 | query | task | metric | Skein | Flock | LOTUS | PZ |
 |---|---|---|---|---|---|---|
-| Q1 | text filter, LIMIT 5: *5 clearly positive reviews* | F1 ↑ | $`\colorbox{LimeGreen}{$\color{black}\mathbf{1.00}\ \cdot\ \mathbf{1.0\,s}$}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 126 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 7.5 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.4 s |
+| Q1 | text filter, LIMIT 5: *5 clearly positive reviews* | F1 ↑ | $`\color{ForestGreen}\mathbf{1.00\ \cdot\ 1.0\,s}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 126 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 7.5 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.4 s |
 | Q2 | text filter, LIMIT 5: *5 positive reviews of one movie* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.0 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 7.4 s | 0.60 · **0.4 s** | $`\color{RoyalBlue}\mathbf{1.00}`$ · 28 s |
-| Q3 | text filter + COUNT: *# positive reviews of one movie* | RE ↓ | 0.43 · 0.5 s | 0.43 · 6.7 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.14}\ \cdot\ \mathbf{0.4\,s}$}`$ | 0.50 · 3.9 s |
-| Q4 | text filter + ratio: *positivity ratio of one movie* | RE ↓ | 0.43 · 1.1 s | 0.43 · 8.2 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.14}\ \cdot\ \mathbf{0.3\,s}$}`$ | 0.50 · 4.5 s |
+| Q3 | text filter + COUNT: *# positive reviews of one movie* | RE ↓ | 0.43 · 0.5 s | 0.43 · 6.7 s | $`\color{ForestGreen}\mathbf{0.14\ \cdot\ 0.4\,s}`$ | 0.50 · 3.9 s |
+| Q4 | text filter + ratio: *positivity ratio of one movie* | RE ↓ | 0.43 · 1.1 s | 0.43 · 8.2 s | $`\color{ForestGreen}\mathbf{0.14\ \cdot\ 0.3\,s}`$ | 0.50 · 4.5 s |
 | Q5 | text self-join, LIMIT 10: *10 review pairs, same sentiment* | F1 ↑ | 0.80 · **1.0 s** | $`\color{RoyalBlue}\mathbf{0.90}`$ · 131 s | 0.33 · 760 s | 0.11 · 8.0 s |
-| Q6 | text self-join, LIMIT 10: *10 review pairs, opposite sentiment* | F1 ↑ | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.95}\ \cdot\ \mathbf{1.0\,s}$}`$ | $`\color{RoyalBlue}\mathbf{0.95}`$ · 122 s | 0.46 · 182 s | $`\color{RoyalBlue}\mathbf{0.95}`$ · 6.0 s |
+| Q6 | text self-join, LIMIT 10: *10 review pairs, opposite sentiment* | F1 ↑ | $`\color{ForestGreen}\mathbf{0.95\ \cdot\ 1.0\,s}`$ | $`\color{RoyalBlue}\mathbf{0.95}`$ · 122 s | 0.46 · 182 s | $`\color{RoyalBlue}\mathbf{0.95}`$ · 6.0 s |
 | Q7 | text self-join (all pairs): *all review pairs, opposite sentiment* | F1 ↑ | 0.69 · 385 s | 0.69 · 3922 s | 0.33 · **195 s** | $`\color{RoyalBlue}\mathbf{0.77}`$ · 2703 s |
 | Q8 | text classify + GROUP BY: *# positive / negative reviews* | RE ↓ | 0.24 · 1.2 s | 0.24 · 7.7 s | 0.28 · **0.5 s** | $`\color{RoyalBlue}\mathbf{0.20}`$ · 4.9 s |
 
@@ -98,15 +98,15 @@ Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, th
 
 | query | task | metric | Skein | Flock | LOTUS | PZ |
 |---|---|---|---|---|---|---|
-| Q1 | table join + text completion: *director of a movie via actor/role* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 2.4 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 15 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.9 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{1.00}\ \cdot\ \mathbf{0.9\,s}$}`$ |
+| Q1 | table join + text completion: *director of a movie via actor/role* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 2.4 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 15 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.9 s | $`\color{ForestGreen}\mathbf{1.00\ \cdot\ 0.9\,s}`$ |
 | Q2a | table ⋈ image filter: *logo images of racetracks* | F1 ↑ | 0.67 · 104 s | 0.48 · 327 s | 0.62 · **88 s** | $`\color{RoyalBlue}\mathbf{0.91}`$ · 154 s |
 | Q2b | table ⋈ image filter + image map: *… and the logo color* | F1 ↑ | 0.67 · 105 s | 0.48 · 316 s | 0.62 · **87 s** | $`\color{RoyalBlue}\mathbf{0.77}`$ · 141 s |
-| Q3a | text filter: *which movies are comedies* | F1 ↑ | 0.81 · 2.4 s | 0.81 · 13 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.83}\ \cdot\ \mathbf{1.1\,s}$}`$ | 0.81 · 4.9 s |
-| Q3f | text filter: *which movies are romantic comedies* | F1 ↑ | 0.75 · 2.3 s | 0.75 · 13 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.86}\ \cdot\ \mathbf{1.0\,s}$}`$ | $`\color{RoyalBlue}\mathbf{0.86}`$ · 4.6 s |
+| Q3a | text filter: *which movies are comedies* | F1 ↑ | 0.81 · 2.4 s | 0.81 · 13 s | $`\color{ForestGreen}\mathbf{0.83\ \cdot\ 1.1\,s}`$ | 0.81 · 4.9 s |
+| Q3f | text filter: *which movies are romantic comedies* | F1 ↑ | 0.75 · 2.3 s | 0.75 · 13 s | $`\color{ForestGreen}\mathbf{0.86\ \cdot\ 1.0\,s}`$ | $`\color{RoyalBlue}\mathbf{0.86}`$ · 4.6 s |
 | Q4 | text map (multi-label): *categorise movies by genre* | F1 ↑ | 0.56 · **0.6 s** | 0.55 · 1.8 s | 0.56 · 0.7 s | $`\color{RoyalBlue}\mathbf{0.59}`$ · 1.6 s |
-| Q5 | text completion: *actor who played in all listed movies* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 0.3 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 0.2 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{1.00}\ \cdot\ \mathbf{0.1\,s}$}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.5 s |
-| Q6a | text filter: *airlines flying to Frankfurt* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.7 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 13 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{1.00}\ \cdot\ \mathbf{0.8\,s}$}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 3.4 s |
-| Q6b | text filter: *airlines flying to Germany* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.7 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 12 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{1.00}\ \cdot\ \mathbf{0.7\,s}$}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 3.0 s |
+| Q5 | text completion: *actor who played in all listed movies* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 0.3 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 0.2 s | $`\color{ForestGreen}\mathbf{1.00\ \cdot\ 0.1\,s}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.5 s |
+| Q6a | text filter: *airlines flying to Frankfurt* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.7 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 13 s | $`\color{ForestGreen}\mathbf{1.00\ \cdot\ 0.8\,s}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 3.4 s |
+| Q6b | text filter: *airlines flying to Germany* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.7 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 12 s | $`\color{ForestGreen}\mathbf{1.00\ \cdot\ 0.7\,s}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 3.0 s |
 | Q6c | text filter: *airlines flying to Europe* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 1.7 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 13 s | 0.91 · **0.9 s** | $`\color{RoyalBlue}\mathbf{1.00}`$ · 3.5 s |
 | Q7 | table ⋈ image filter: *logo of each airline flying to Europe* | F1 ↑ | 0.42 · **1684 s** | 0.32 · 5004 s | 0.20 · 3175 s | $`\color{RoyalBlue}\mathbf{0.43}`$ · 2382 s |
 
@@ -119,16 +119,16 @@ Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, th
 
 | query | task | metric | Skein | Flock | LOTUS | PZ |
 |---|---|---|---|---|---|---|
-| Q1 | text filter: *Reebok backpacks* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 6.1 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 35 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{1.00}\ \cdot\ \mathbf{4.2\,s}$}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 13 s |
+| Q1 | text filter: *Reebok backpacks* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 6.1 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 35 s | $`\color{ForestGreen}\mathbf{1.00\ \cdot\ 4.2\,s}`$ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 13 s |
 | Q2 | image filter: *yellow/silver sports shoes* | F1 ↑ | $`\color{RoyalBlue}\mathbf{0.80}`$ · 32 s | 0.77 · 113 s | 0.53 · 140 s | 0.73 · **28 s** |
-| Q3 | text map: *extract brand* | acc ↑ | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.93}\ \cdot\ \mathbf{6.2\,s}$}`$ | $`\color{RoyalBlue}\mathbf{0.93}`$ · 39 s | 0.87 · 8.5 s | 0.87 · 14 s |
+| Q3 | text map: *extract brand* | acc ↑ | $`\color{ForestGreen}\mathbf{0.93\ \cdot\ 6.2\,s}`$ | $`\color{RoyalBlue}\mathbf{0.93}`$ · 39 s | 0.87 · 8.5 s | 0.87 · 14 s |
 | Q4 | image map: *extract primary color* | acc ↑ | 0.71 · **14 s** | 0.68 · 40 s | 0.54 · 79 s | $`\color{RoyalBlue}\mathbf{0.78}`$ · 18 s |
-| Q5 | text classify: *product category from text* | acc ↑ | $`\color{RoyalBlue}\mathbf{0.98}`$ · 3.2 s | $`\color{RoyalBlue}\mathbf{0.98}`$ · 17 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.98}\ \cdot\ \mathbf{3.1\,s}$}`$ | $`\color{RoyalBlue}\mathbf{0.98}`$ · 10 s |
+| Q5 | text classify: *product category from text* | acc ↑ | $`\color{RoyalBlue}\mathbf{0.98}`$ · 3.2 s | $`\color{RoyalBlue}\mathbf{0.98}`$ · 17 s | $`\color{ForestGreen}\mathbf{0.98\ \cdot\ 3.1\,s}`$ | $`\color{RoyalBlue}\mathbf{0.98}`$ · 10 s |
 | Q6 | image classify: *product category from image* | acc ↑ | 0.89 · **11 s** | $`\color{RoyalBlue}\mathbf{0.92}`$ · 33 s | 0.90 · 77 s | 0.89 · 726 s |
 | Q7 | text self-join: *same category + brand pairs* | F1 ↑ | 0.88 · **93 s** | 0.89 · 547 s | 0.86 · 153 s | $`\color{RoyalBlue}\mathbf{0.91}`$ · 284 s |
 | Q8 | text ⋈ image join: *match long descriptions to images* | F1 ↑ | 0.29 · **23 s** | 0.33 · 77 s | 0.12 · 141 s | $`\color{RoyalBlue}\mathbf{0.40}`$ · 39 s |
 | Q9 | image self-join: *same category + surface color pairs* | F1 ↑ | 0.75 · **16 s** | 0.83 · 75 s | $`\color{RoyalBlue}\mathbf{0.86}`$ · 336 s | 0.85 · 29 s |
-| Q10 | image filter + 3-way join: *matching outfits (shoes/bottom/top)* | F1 ↑ | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.35}\ \cdot\ \mathbf{40\,s}$}`$ | 0.00 · 96 s | 0.00 · 117 s | 0.00 · 239 s |
+| Q10 | image filter + 3-way join: *matching outfits (shoes/bottom/top)* | F1 ↑ | $`\color{ForestGreen}\mathbf{0.35\ \cdot\ 40\,s}`$ | 0.00 · 96 s | 0.00 · 117 s | 0.00 · 239 s |
 | Q13 | text+image filter: *men's striped running shirts* | F1 ↑ | 0.70 · **27 s** | 0.70 · 82 s | $`\color{RoyalBlue}\mathbf{0.78}`$ · 145 s | 0.73 · 55 s |
 
 
@@ -145,9 +145,9 @@ Cells: quality metric · runtime. Per query, the fastest runtime is **bold**, th
 |---|---|---|---|---|---|---|
 | Q1 | text filter: *cars that were in a crash* | F1 ↑ | 0.80 · 223 s | 0.79 · 1008 s | 0.88 · **126 s** | $`\color{RoyalBlue}\mathbf{0.90}`$ · 400 s |
 | Q3 | image filter ⋈ table, LIMIT 10: *10 undamaged manual cars* | F1 ↑ | $`\color{RoyalBlue}\mathbf{1.00}`$ · 240 s | $`\color{RoyalBlue}\mathbf{1.00}`$ · 374 s | 0.80 · 286 s | 0.80 · **3.5 s** |
-| Q4 | text filter + AVG: *avg. age of cars with engine problems* | RE ↓ | $`\color{RoyalBlue}\mathbf{0.01}`$ · 228 s | $`\color{RoyalBlue}\mathbf{0.01}`$ · 1003 s | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.01}\ \cdot\ \mathbf{128\,s}$}`$ | $`\color{RoyalBlue}\mathbf{0.01}`$ · 435 s |
+| Q4 | text filter + AVG: *avg. age of cars with engine problems* | RE ↓ | $`\color{RoyalBlue}\mathbf{0.01}`$ · 228 s | $`\color{RoyalBlue}\mathbf{0.01}`$ · 1003 s | $`\color{ForestGreen}\mathbf{0.01\ \cdot\ 128\,s}`$ | $`\color{RoyalBlue}\mathbf{0.01}`$ · 435 s |
 | Q8 | image filter, LIMIT 100: *100 cars with punctures + scratches* | F1 ↑ | 0.41 · **148 s** | $`\color{RoyalBlue}\mathbf{0.48}`$ · 607 s | $`\color{RoyalBlue}\mathbf{0.48}`$ · 854 s | 0.30 · 269 s |
-| Q10 | text classify (19657 rows): *faulty component per complaint* | F1 ↑ | $`\colorbox{LimeGreen}{$\color{black}\mathbf{0.54}\ \cdot\ \mathbf{250\,s}$}`$ | $`\color{RoyalBlue}\mathbf{0.54}`$ · 1111 s | 0.52 · 362 s | 0.50 · 1330 s |
+| Q10 | text classify (19657 rows): *faulty component per complaint* | F1 ↑ | $`\color{ForestGreen}\mathbf{0.54\ \cdot\ 250\,s}`$ | $`\color{RoyalBlue}\mathbf{0.54}`$ · 1111 s | 0.52 · 362 s | 0.50 · 1330 s |
 
 
 ## 3. LLM work
