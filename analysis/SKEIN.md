@@ -78,7 +78,7 @@ comparison; with it off, the system runs exactly as upstream Flock.
   `src/functions/operator/` (async operators, client, router),
   `src/runtime/` and `src/core/config/` (settings + wiring); the rest is
   upstream Flock. The repo stays mergeable with upstream.
-- `analysis/` — research artifacts:
+- `analysis/` — research artifacts (index: [`analysis/README.md`](README.md)):
   - `plot_*.py` — figure generators (read the committed CSVs under
     `figures/data/`).
   - `summarize_*.py` — reduce raw runs to the summary CSVs.
