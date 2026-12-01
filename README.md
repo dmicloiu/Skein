@@ -54,6 +54,10 @@ For audio, set `type` to `audio` and provide a registered `transcription_model`.
 
 The [Skein research overview](analysis/SKEIN.md) describes the architecture, thesis results, and reproducibility steps. Experiment scripts, figures, and data are under [`analysis/`](analysis/). The full raw runs and original analysis notes are preserved at the `thesis-submitted` tag.
 
+Cross-system comparison on SemBench (Skein vs Flock, LOTUS and Palimpzest, gemma-4-26B-A4B-it):
+- [Results overview](analysis/SKEIN_RESULTS_OVERVIEW.md): setup, per-query tables per scenario, LLM work and caveats.
+- [Runtime-quality Pareto frontier](analysis/SKEIN_PARETO_FRONTIER.html): interactive figure per scenario and query; download the file and open it in a browser (GitHub/GitLab only show its source).
+
 SQL tests are under [`test/sql/`](test/sql/) and run on every platform in CI. The C++ operator and runtime tests (Linux only) are under [`test/`](test/); once built, run them with `ctest --test-dir build/debug/extension/skein`.
 
 Skein retains Flock's [license](LICENSE).

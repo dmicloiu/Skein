@@ -1,0 +1,695 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SemBench Pareto Frontier</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a paper-figure page. One 16:9 figure (exportable as a slide), one control row above, the numbers below. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --ink: #15181d; --ink-2: #4b525c; --muted: #7c8490;
+  --rule: #e1e4e9; --grid: #eef0f3; --accent: #1f5fae;
+  --skein: #2a78d6; --flock: #eb6834; --lotus: #1baf7a; --palimpzest: #c98500;
+  --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1114; --surface: #171a1e; --ink: #eceef1; --ink-2: #b5bcc6; --muted: #8a929d;
+  --rule: #2a2f36; --grid: #22262b; --accent: #6aa5ec;
+  --skein: #3987e5; --flock: #d95926; --lotus: #199e70; --palimpzest: #c98500; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1114; --surface: #171a1e; --ink: #eceef1; --ink-2: #b5bcc6; --muted: #8a929d;
+  --rule: #2a2f36; --grid: #22262b; --accent: #6aa5ec;
+  --skein: #3987e5; --flock: #d95926; --lotus: #199e70; --palimpzest: #c98500; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 0.86rem; border: 0; background: none; color: var(--ink-2); padding: 6px 12px; cursor: pointer; border-right: 1px solid var(--rule); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+select { font: inherit; font-size: 0.86rem; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; max-width: 100%; min-width: 0; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 0.86rem; color: var(--ink-2); }
+.toggle input { accent-color: var(--accent); }
+.spacer { flex: 1; }
+.btn { font: inherit; font-size: 0.84rem; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.btn:hover, .seg button:hover:not([aria-pressed="true"]) { color: var(--ink); background: var(--grid); }
+.btn:disabled { opacity: .5; cursor: progress; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.stage svg { display: block; width: 100%; height: auto; }
+.stage:fullscreen { display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; }
+.stage:fullscreen #chart { width: min(100vw, calc(100vh * 16 / 9)); }
+#chart svg .pt, #chart svg .ql { transition: opacity .12s; }
+#chart svg.focusing .pt:not(.hl) { opacity: .12; }
+#chart svg.focusing .ql:not(.hl) { opacity: 0; }
+#chart svg .ql.hl { opacity: 1 !important; }
+.nav { position: absolute; right: 10px; bottom: 8px; display: flex; gap: 4px; align-items: center; font-family: var(--f-data); font-size: 0.74rem; color: var(--muted); }
+.nav button { font: inherit; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); border-radius: 6px; width: 28px; height: 24px; cursor: pointer; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); padding: 7px 10px; border-radius: 6px; font-size: 0.8rem; line-height: 1.45; max-width: 300px; z-index: 5; }
+.tip .mono { font-family: var(--f-data); font-size: 0.76rem; }
+.tip .sub { opacity: .75; }
+.tablewrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot th, tfoot td { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--rule); font-size: 0.8rem; }
+thead th { position: sticky; top: 0; background: var(--surface); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+td.num.dom { color: var(--muted); }
+td.num.on { font-weight: 500; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--grid); }
+.task { color: var(--ink-2); max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.sw { display: inline-block; vertical-align: -3px; margin-right: 8px; }
+.note { font-size: 0.82rem; color: var(--muted); margin: 0; max-width: 100ch; }
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <div class="seg" id="scen" role="group" aria-label="Scenario"></div>
+    <select id="qsel" aria-label="Query"></select>
+    <div class="seg" id="tau" role="group" aria-label="Quality tolerance" hidden><button type="button" data-tau="0">τ = 0</button><button type="button" data-tau="0.05">τ = 0.05</button><button type="button" data-tau="0.1">τ = 0.1</button></div>
+    <label class="toggle" id="opt-wrap"><input type="checkbox" id="opt-toggle" checked> Skein optimisations</label>
+    <span class="spacer"></span>
+    <button class="btn" id="btn-present" type="button" title="Full screen, ← → to step">Present</button>
+    <button class="btn" id="btn-png" type="button" hidden>PNG</button>
+    <button class="btn" id="btn-pptx" type="button" hidden>PowerPoint</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div id="chart"></div>
+    <div class="nav"><button type="button" id="prev" aria-label="Previous view">←</button><span id="pos"></span><button type="button" id="next" aria-label="Next view">→</button></div>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+
+  <div class="tablewrap"><table id="tbl"></table></div>
+  <p class="note"><span id="status"></span></p>
+</div>
+
+<script>
+const DATA = {"queries":[{"sc":"animals","q":"Q1","task":"image filter + COUNT: *How many zebra pictures?*","m":"RE","pts":[{"sys":"skein","v":0.2727,"t":10.535},{"sys":"flock","v":0.2727,"t":42.163},{"sys":"lotus","v":0.2727,"t":60.29},{"sys":"palimpzest","v":0.2727,"t":10.424}],"opt":[]},{"sc":"animals","q":"Q3","task":"image filter + GROUP BY/arg-max: *City with most zebra pictures*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":8.348},{"sys":"flock","v":1.0,"t":29.018},{"sys":"lotus","v":1.0,"t":48.369},{"sys":"palimpzest","v":0.0,"t":3.196}],"opt":[]},{"sc":"animals","q":"Q7","task":"2 image filters + set intersection: *Cities where zebras and impalas co-occur*","m":"F1","pts":[{"sys":"skein","v":0.8889,"t":15.725},{"sys":"flock","v":0.8889,"t":56.435},{"sys":"lotus","v":1.0,"t":104.609},{"sys":"palimpzest","v":0.8889,"t":14.673}],"opt":[]},{"sc":"animals","q":"Q10","task":"image filter + GROUP BY/arg-max: *City and station with most zebra pictures*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":8.689},{"sys":"flock","v":1.0,"t":27.643},{"sys":"lotus","v":1.0,"t":48.516},{"sys":"palimpzest","v":0.0,"t":5.303}],"opt":[]},{"sc":"movie","q":"Q1","task":"text filter, LIMIT 5: *5 clearly positive reviews*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":1.024},{"sys":"flock","v":1.0,"t":125.704},{"sys":"lotus","v":1.0,"t":7.45},{"sys":"palimpzest","v":1.0,"t":1.443}],"opt":[]},{"sc":"movie","q":"Q2","task":"text filter, LIMIT 5: *5 positive reviews of one movie*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":0.975},{"sys":"flock","v":1.0,"t":7.438},{"sys":"lotus","v":0.6,"t":0.368},{"sys":"palimpzest","v":1.0,"t":28.357}],"opt":[]},{"sc":"movie","q":"Q3","task":"text filter + COUNT: *# positive reviews of one movie*","m":"RE","pts":[{"sys":"skein","v":0.4286,"t":0.526},{"sys":"flock","v":0.4286,"t":6.705},{"sys":"lotus","v":0.1429,"t":0.382},{"sys":"palimpzest","v":0.5,"t":3.851}],"opt":[]},{"sc":"movie","q":"Q4","task":"text filter + ratio: *positivity ratio of one movie*","m":"RE","pts":[{"sys":"skein","v":0.4286,"t":1.13},{"sys":"flock","v":0.4286,"t":8.169},{"sys":"lotus","v":0.1429,"t":0.304},{"sys":"palimpzest","v":0.5,"t":4.494}],"opt":[]},{"sc":"movie","q":"Q5","task":"text self-join, LIMIT 10: *10 review pairs, same sentiment*","m":"F1","pts":[{"sys":"skein","v":0.8,"t":1.005},{"sys":"flock","v":0.9,"t":130.993},{"sys":"lotus","v":0.3333,"t":760.031},{"sys":"palimpzest","v":0.1053,"t":8.017}],"opt":[]},{"sc":"movie","q":"Q6","task":"text self-join, LIMIT 10: *10 review pairs, opposite sentiment*","m":"F1","pts":[{"sys":"skein","v":0.9474,"t":1.041},{"sys":"flock","v":0.9474,"t":121.907},{"sys":"lotus","v":0.4615,"t":181.599},{"sys":"palimpzest","v":0.9474,"t":5.953}],"opt":[]},{"sc":"movie","q":"Q7","task":"text self-join (all pairs): *all review pairs, opposite sentiment*","m":"F1","pts":[{"sys":"skein","v":0.6919,"t":384.79},{"sys":"flock","v":0.6916,"t":3921.729},{"sys":"lotus","v":0.3307,"t":194.813},{"sys":"palimpzest","v":0.7651,"t":2702.715}],"opt":[]},{"sc":"movie","q":"Q8","task":"text classify + GROUP BY: *# positive / negative reviews*","m":"RE","pts":[{"sys":"skein","v":0.2426,"t":1.171},{"sys":"flock","v":0.2426,"t":7.685},{"sys":"lotus","v":0.283,"t":0.515},{"sys":"palimpzest","v":0.2022,"t":4.935}],"opt":[]},{"sc":"mmqa","q":"Q1","task":"table join + text completion: *director of a movie via actor/role*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":2.401},{"sys":"flock","v":1.0,"t":14.652},{"sys":"lotus","v":1.0,"t":1.88},{"sys":"palimpzest","v":1.0,"t":0.877}],"opt":[]},{"sc":"mmqa","q":"Q2a","task":"table \u22c8 image filter: *logo images of racetracks*","m":"F1","pts":[{"sys":"skein","v":0.6667,"t":103.893},{"sys":"flock","v":0.4762,"t":326.84},{"sys":"lotus","v":0.625,"t":88.15},{"sys":"palimpzest","v":0.9091,"t":154.112}],"opt":[{"sys":"skein_proxy","v":0.8333,"t":6.015},{"sys":"skein_cascade","v":0.4167,"t":8.208}]},{"sc":"mmqa","q":"Q2b","task":"table \u22c8 image filter + image map: *\u2026 and the logo color*","m":"F1","pts":[{"sys":"skein","v":0.6667,"t":104.573},{"sys":"flock","v":0.4762,"t":315.682},{"sys":"lotus","v":0.625,"t":86.807},{"sys":"palimpzest","v":0.7692,"t":140.908}],"opt":[{"sys":"skein_proxy","v":0.8333,"t":1.527},{"sys":"skein_cascade","v":0.4167,"t":4.299}]},{"sc":"mmqa","q":"Q3a","task":"text filter: *which movies are comedies*","m":"F1","pts":[{"sys":"skein","v":0.8125,"t":2.405},{"sys":"flock","v":0.8125,"t":13.134},{"sys":"lotus","v":0.8276,"t":1.122},{"sys":"palimpzest","v":0.8125,"t":4.899}],"opt":[]},{"sc":"mmqa","q":"Q3f","task":"text filter: *which movies are romantic comedies*","m":"F1","pts":[{"sys":"skein","v":0.75,"t":2.341},{"sys":"flock","v":0.75,"t":13.378},{"sys":"lotus","v":0.8571,"t":0.995},{"sys":"palimpzest","v":0.8571,"t":4.571}],"opt":[]},{"sc":"mmqa","q":"Q4","task":"text map (multi-label): *categorise movies by genre*","m":"F1","pts":[{"sys":"skein","v":0.557,"t":0.579},{"sys":"flock","v":0.55,"t":1.791},{"sys":"lotus","v":0.557,"t":0.655},{"sys":"palimpzest","v":0.59,"t":1.603}],"opt":[]},{"sc":"mmqa","q":"Q5","task":"text completion: *actor who played in all listed movies*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":0.288},{"sys":"flock","v":1.0,"t":0.183},{"sys":"lotus","v":1.0,"t":0.147},{"sys":"palimpzest","v":1.0,"t":1.496}],"opt":[]},{"sc":"mmqa","q":"Q6a","task":"text filter: *airlines flying to Frankfurt*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":1.675},{"sys":"flock","v":1.0,"t":12.688},{"sys":"lotus","v":1.0,"t":0.781},{"sys":"palimpzest","v":1.0,"t":3.45}],"opt":[]},{"sc":"mmqa","q":"Q6b","task":"text filter: *airlines flying to Germany*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":1.735},{"sys":"flock","v":1.0,"t":12.454},{"sys":"lotus","v":1.0,"t":0.66},{"sys":"palimpzest","v":1.0,"t":3.007}],"opt":[]},{"sc":"mmqa","q":"Q6c","task":"text filter: *airlines flying to Europe*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":1.689},{"sys":"flock","v":1.0,"t":12.56},{"sys":"lotus","v":0.9091,"t":0.924},{"sys":"palimpzest","v":1.0,"t":3.503}],"opt":[]},{"sc":"mmqa","q":"Q7","task":"table \u22c8 image filter: *logo of each airline flying to Europe*","m":"F1","pts":[{"sys":"skein","v":0.4167,"t":1683.938},{"sys":"flock","v":0.3226,"t":5003.513},{"sys":"lotus","v":0.1961,"t":3175.014},{"sys":"palimpzest","v":0.4348,"t":2382.296}],"opt":[{"sys":"skein_proxy","v":1.0,"t":24.653},{"sys":"skein_cascade","v":0.4348,"t":1128.658}]},{"sc":"ecomm","q":"Q1","task":"text filter: *Reebok backpacks*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":6.139},{"sys":"flock","v":1.0,"t":34.903},{"sys":"lotus","v":1.0,"t":4.156},{"sys":"palimpzest","v":1.0,"t":12.618}],"opt":[]},{"sc":"ecomm","q":"Q2","task":"image filter: *yellow/silver sports shoes*","m":"F1","pts":[{"sys":"skein","v":0.8,"t":31.914},{"sys":"flock","v":0.7692,"t":113.107},{"sys":"lotus","v":0.5333,"t":140.388},{"sys":"palimpzest","v":0.7273,"t":28.02}],"opt":[]},{"sc":"ecomm","q":"Q3","task":"text map: *extract brand*","m":"acc","pts":[{"sys":"skein","v":0.9291,"t":6.195},{"sys":"flock","v":0.9305,"t":39.192},{"sys":"lotus","v":0.8662,"t":8.532},{"sys":"palimpzest","v":0.8709,"t":14.247}],"opt":[]},{"sc":"ecomm","q":"Q4","task":"image map: *extract primary color*","m":"acc","pts":[{"sys":"skein","v":0.712,"t":13.628},{"sys":"flock","v":0.6769,"t":40.367},{"sys":"lotus","v":0.5435,"t":78.579},{"sys":"palimpzest","v":0.7756,"t":17.571}],"opt":[]},{"sc":"ecomm","q":"Q5","task":"text classify: *product category from text*","m":"acc","pts":[{"sys":"skein","v":0.9817,"t":3.178},{"sys":"flock","v":0.9817,"t":17.329},{"sys":"lotus","v":0.9834,"t":3.064},{"sys":"palimpzest","v":0.9834,"t":10.046}],"opt":[]},{"sc":"ecomm","q":"Q6","task":"image classify: *product category from image*","m":"acc","pts":[{"sys":"skein","v":0.8933,"t":10.508},{"sys":"flock","v":0.9209,"t":33.106},{"sys":"lotus","v":0.8966,"t":77.405},{"sys":"palimpzest","v":0.8863,"t":725.853}],"opt":[]},{"sc":"ecomm","q":"Q7","task":"text self-join: *same category + brand pairs*","m":"F1","pts":[{"sys":"skein","v":0.8798,"t":92.799},{"sys":"flock","v":0.8863,"t":546.679},{"sys":"lotus","v":0.8605,"t":153.1},{"sys":"palimpzest","v":0.9121,"t":284.117}],"opt":[]},{"sc":"ecomm","q":"Q8","task":"text \u22c8 image join: *match long descriptions to images*","m":"F1","pts":[{"sys":"skein","v":0.2857,"t":23.265},{"sys":"flock","v":0.3333,"t":77.374},{"sys":"lotus","v":0.125,"t":140.582},{"sys":"palimpzest","v":0.4,"t":39.326}],"opt":[]},{"sc":"ecomm","q":"Q9","task":"image self-join: *same category + surface color pairs*","m":"F1","pts":[{"sys":"skein","v":0.7527,"t":16.1},{"sys":"flock","v":0.8261,"t":75.089},{"sys":"lotus","v":0.8636,"t":336.262},{"sys":"palimpzest","v":0.8485,"t":28.857}],"opt":[]},{"sc":"ecomm","q":"Q10","task":"image filter + 3-way join: *matching outfits (shoes/bottom/top)*","m":"F1","pts":[{"sys":"skein","v":0.3478,"t":40.355},{"sys":"flock","v":0.0,"t":95.963},{"sys":"lotus","v":0.0,"t":117.108},{"sys":"palimpzest","v":0.0,"t":238.874}],"opt":[]},{"sc":"ecomm","q":"Q13","task":"text+image filter: *men's striped running shirts*","m":"F1","pts":[{"sys":"skein","v":0.7,"t":27.329},{"sys":"flock","v":0.7,"t":81.552},{"sys":"lotus","v":0.7826,"t":145.222},{"sys":"palimpzest","v":0.7273,"t":54.812}],"opt":[]},{"sc":"cars","q":"Q1","task":"text filter: *cars that were in a crash*","m":"F1","pts":[{"sys":"skein","v":0.795,"t":222.632},{"sys":"flock","v":0.7943,"t":1007.829},{"sys":"lotus","v":0.8766,"t":126.245},{"sys":"palimpzest","v":0.8955,"t":399.936}],"opt":[]},{"sc":"cars","q":"Q3","task":"image filter \u22c8 table, LIMIT 10: *10 undamaged manual cars*","m":"F1","pts":[{"sys":"skein","v":1.0,"t":239.855},{"sys":"flock","v":1.0,"t":374.373},{"sys":"lotus","v":0.8,"t":285.918},{"sys":"palimpzest","v":0.8,"t":3.471}],"opt":[]},{"sc":"cars","q":"Q4","task":"text filter + AVG: *avg. age of cars with engine problems*","m":"RE","pts":[{"sys":"skein","v":0.0064,"t":227.939},{"sys":"flock","v":0.0064,"t":1002.648},{"sys":"lotus","v":0.0081,"t":127.818},{"sys":"palimpzest","v":0.0111,"t":434.793}],"opt":[]},{"sc":"cars","q":"Q8","task":"image filter, LIMIT 100: *100 cars with punctures + scratches*","m":"F1","pts":[{"sys":"skein","v":0.41,"t":147.573},{"sys":"flock","v":0.4772,"t":607.464},{"sys":"lotus","v":0.48,"t":854.319},{"sys":"palimpzest","v":0.3049,"t":268.559}],"opt":[{"sys":"skein_proxy","v":0.4194,"t":155.287},{"sys":"skein_cascade","v":0.1368,"t":120.225}]},{"sc":"cars","q":"Q10","task":"text classify (19657 rows): *faulty component per complaint*","m":"F1","pts":[{"sys":"skein","v":0.5423,"t":250.292},{"sys":"flock","v":0.5387,"t":1111.189},{"sys":"lotus","v":0.5194,"t":361.667},{"sys":"palimpzest","v":0.5039,"t":1329.511}],"opt":[]}],"scen":{"animals":{"scale":"200 images","mod":"image","n":4,"mix":"image filters + aggregation"},"movie":{"scale":"2000 reviews","mod":"text","n":8,"mix":"text filters, self-joins, LIMIT"},"mmqa":{"scale":"200 rows/table","mod":"table + text + image","n":11,"mix":"table \u22c8 image joins, text filters/maps"},"ecomm":{"scale":"500 products","mod":"text + image","n":11,"mix":"filters, maps, classification, 2-3-way joins"},"cars":{"scale":"19672 cars","mod":"table + text + image","n":5,"mix":"large text/image filters, classification, LIMIT"}}};
+const SYS = {
+  skein:         { name: "Skein",           shape: "circle" },
+  flock:         { name: "Flock",           shape: "square" },
+  lotus:         { name: "LOTUS",           shape: "triangle" },
+  palimpzest:    { name: "Palimpzest",      shape: "diamond" },
+  skein_proxy:   { name: "Skein + proxy",   shape: "star", color: "skein", long: "Skein + CLIP embedding proxy" },
+  skein_cascade: { name: "Skein + cascade", shape: "hex",  color: "skein", long: "Skein + LOTUS-style cascade" },
+};
+const BASE = ["skein", "flock", "lotus", "palimpzest"];
+const SCEN = ["animals", "movie", "mmqa", "ecomm", "cars"];
+const LIGHT = { bg: "#ffffff", ink: "#15181d", ink2: "#4b525c", muted: "#7c8490", rule: "#d9dde3", grid: "#eef0f3",
+  skein: "#2a78d6", flock: "#eb6834", lotus: "#1baf7a", palimpzest: "#c98500" };
+const FONT = "IBM Plex Sans, Helvetica Neue, Helvetica, Arial, sans-serif";
+const W = 1600, H = 900, M = 64;
+
+/* ---------- views ---------- */
+const qid = e => `${e.sc}-${e.q.toLowerCase()}`;
+const QBY = Object.fromEntries(DATA.queries.map(e => [qid(e), e]));
+const VIEWS = [{ id: "all", kind: "cloud", sc: null }, { id: "all-rel", kind: "rel", sc: null }, { id: "all-profile", kind: "profile", sc: null }, { id: "all-joint", kind: "joint", sc: null }];
+const SUMMARY_KINDS = ["rel", "profile", "joint"];
+for (const sc of SCEN) {
+  VIEWS.push({ id: sc, kind: "cloud", sc });
+  VIEWS.push({ id: sc + "-rel", kind: "rel", sc });
+  VIEWS.push({ id: sc + "-profile", kind: "profile", sc });
+  VIEWS.push({ id: sc + "-joint", kind: "joint", sc });
+  for (const e of DATA.queries.filter(e => e.sc === sc)) VIEWS.push({ id: qid(e), kind: "query", sc, e });
+}
+const VIEW_BY_ID = Object.fromEntries(VIEWS.map(v => [v.id, v]));
+let current = "all", showOpt = true, jointTau = 0.05;
+
+/* ---------- data ---------- */
+const qscore = (v, m) => m === "RE" ? Math.max(0, 1 - v) : v;
+function queryPoints(e, withOpt) {
+  const pts = e.pts.concat(withOpt ? e.opt : []).map(p => ({ ...p, e, y: qscore(p.v, e.m) }));
+  for (const p of pts) p.on = !pts.some(o => o !== p && o.t <= p.t && o.y >= p.y && (o.t < p.t || o.y > p.y));
+  // hypervolume: share of the query's box (log runtime from 1.6 × slowest to fastest ÷ 1.6, quality 0..1) the point dominates
+  const ts = pts.map(p => p.t), hi = Math.log10(Math.max(...ts) * 1.6), lo = Math.log10(Math.min(...ts) / 1.6);
+  for (const p of pts) { p.s = (hi - Math.log10(p.t)) / (hi - lo); p.area = p.s * p.y; }
+  return pts;
+}
+function unionArea(pts) {   // area dominated by all points together (the frontier's hypervolume)
+  let U = 0, ymax = 0;
+  for (const p of [...pts].sort((a, b) => b.s - a.s)) if (p.y > ymax) { U += p.s * (p.y - ymax); ymax = p.y; }
+  return U;
+}
+function cloudPoints(sc, withOpt) {
+  const qs = DATA.queries.filter(e => !sc || e.sc === sc);
+  return { qs, pts: qs.flatMap(e => queryPoints(e, withOpt)) };
+}
+function frontierCounts(sc) {   // always the 4-system comparison
+  const c = Object.fromEntries(BASE.map(s => [s, 0])), a = Object.fromEntries(BASE.map(s => [s, 0])), qs = DATA.queries.filter(e => !sc || e.sc === sc);
+  let U = 0;
+  for (const e of qs) { const pts = queryPoints(e, false); U += unionArea(pts) / qs.length; for (const p of pts) { if (p.on) c[p.sys]++; a[p.sys] += p.area / qs.length; } }
+  return { c, a, U, n: qs.length };
+}
+function sidePanel(parts, P, title, sub, rows, maxV, after) {
+  const sx0 = 1210, sw = W - sx0 - 40;
+  parts.push(`<text x="${sx0}" y="200" font-size="19" font-weight="600" fill="${P.ink}">${esc(title)}</text>`);
+  parts.push(`<text x="${sx0}" y="224" font-size="15" fill="${P.ink2}">${esc(sub)}</text>`);
+  let y = 266;
+  for (const r of rows) {
+    parts.push(marker(SYS[r.sys].shape, sx0 + 7, y - 6, 6.5, colorOf(r.sys, P), P.bg));
+    parts.push(`<text x="${sx0 + 22}" y="${y}" font-size="16" fill="${P.ink}">${esc(SYS[r.sys].name)}</text>`);
+    parts.push(`<text x="${W - 40}" y="${y}" font-size="16" font-weight="600" fill="${P.ink}" text-anchor="end">${r.v.toFixed(2)}</text>`);
+    parts.push(`<rect x="${sx0}" y="${y + 8}" width="${sw}" height="9" rx="3" fill="${P.grid}"/>`);
+    parts.push(`<rect x="${sx0}" y="${y + 8}" width="${Math.max(0.5, sw * r.v / maxV)}" height="9" rx="3" fill="${colorOf(r.sys, P)}"/>`);
+    y += 50;
+  }
+  return after(sx0, sw, y);
+}
+function noteLines(parts, P, x, y, lines) { lines.forEach((t, i) => parts.push(`<text x="${x}" y="${y + i * 20}" font-size="14" fill="${P.muted}">${esc(t)}</text>`)); }
+
+/* ---------- formatting ---------- */
+const fmtT = t => t >= 100 ? `${Math.round(t)} s` : t >= 10 ? `${t.toFixed(0)} s` : `${t.toFixed(1)} s`;
+const fmtV = v => v.toFixed(2);
+const stripMd = s => s.replace(/\*/g, "");
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const tw = (s, fs) => s.length * fs * 0.54;
+
+/* ---------- drawing ---------- */
+// filled = on frontier; hollow = dominated
+function marker(shape, cx, cy, r, color, bg, filled = true) {
+  const a = filled ? `fill="${color}" stroke="${bg}" stroke-width="${Math.max(1.2, r * 0.2)}"` : `fill="${bg}" stroke="${color}" stroke-width="${Math.max(1.6, r * 0.3)}"`;
+  const j = `stroke-linejoin="round"`;
+  switch (shape) {
+    case "square": { const s = r * 1.65; return `<rect x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" rx="${r * 0.15}" ${a}/>`; }
+    case "triangle": { const h = r * 1.2; return `<path d="M${cx} ${cy - h * 1.1}L${cx + h * 1.05} ${cy + h * 0.7}L${cx - h * 1.05} ${cy + h * 0.7}Z" ${a} ${j}/>`; }
+    case "diamond": { const d = r * 1.3; return `<path d="M${cx} ${cy - d}L${cx + d} ${cy}L${cx} ${cy + d}L${cx - d} ${cy}Z" ${a} ${j}/>`; }
+    case "star": { let d = ""; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.62 : r * 1.4; d += (i ? "L" : "M") + (cx + rr * Math.cos(an)).toFixed(1) + " " + (cy + rr * Math.sin(an)).toFixed(1); } return `<path d="${d}Z" ${a} ${j}/>`; }
+    case "hex": { let d = ""; for (let i = 0; i < 6; i++) { const an = Math.PI / 6 + i * Math.PI / 3; d += (i ? "L" : "M") + (cx + r * 1.15 * Math.cos(an)).toFixed(1) + " " + (cy + r * 1.15 * Math.sin(an)).toFixed(1); } return `<path d="${d}Z" ${a} ${j}/>`; }
+    default: return `<circle cx="${cx}" cy="${cy}" r="${r}" ${a}/>`;
+  }
+}
+const colorOf = (sys, P) => P[SYS[sys].color || sys];
+
+function logTicks(lo, hi) {
+  let out = [];
+  for (let k = Math.floor(Math.log10(lo)) - 1; k <= Math.ceil(Math.log10(hi)); k++)
+    for (const m of [1, 2, 5]) { const v = +(m * 10 ** k).toPrecision(3); if (v >= lo && v <= hi) out.push(v); }
+  if (out.length > 8) out = out.filter(v => String(v).replace(/^0\.0*/, "")[0] === "1");
+  return out;
+}
+const fmtTick = v => v >= 1000 ? `${v / 1000}k` : `${v}`;
+
+function axes(parts, P, g, fs, yTicks, yLabel) {
+  for (const t of logTicks(g.tlo, g.thi)) {
+    parts.push(`<line x1="${g.sx(t)}" y1="${g.y1}" x2="${g.sx(t)}" y2="${g.y0}" stroke="${P.grid}" stroke-width="1"/>`);
+    parts.push(`<text x="${g.sx(t)}" y="${g.y0 + fs * 1.25}" font-size="${fs * 0.82}" fill="${P.muted}" text-anchor="middle">${fmtTick(t)}</text>`);
+  }
+  for (const v of yTicks) {
+    parts.push(`<line x1="${g.x0}" y1="${g.sy(v)}" x2="${g.x1}" y2="${g.sy(v)}" stroke="${P.grid}" stroke-width="1"/>`);
+    parts.push(`<text x="${g.x0 - fs * 0.5}" y="${g.sy(v) + fs * 0.3}" font-size="${fs * 0.82}" fill="${P.muted}" text-anchor="end">${Math.round(v * 100) % 10 ? v.toFixed(2) : v.toFixed(1)}</text>`);
+  }
+  parts.push(`<path d="M${g.x0} ${g.y1}V${g.y0}H${g.x1}" fill="none" stroke="${P.rule}" stroke-width="1.2"/>`);
+  parts.push(`<text x="${(g.x0 + g.x1) / 2}" y="${g.y0 + fs * 2.5}" font-size="${fs * 0.86}" fill="${P.ink2}" text-anchor="middle">runtime (s, log scale) · faster ←</text>`);
+  parts.push(`<text transform="translate(${g.x0 - fs * 2.7} ${(g.y0 + g.y1) / 2}) rotate(-90)" font-size="${fs * 0.86}" fill="${P.ink2}" text-anchor="middle">${esc(yLabel)}</text>`);
+}
+function geom(box, fs, ts, ylo, yhi, invert = false) {
+  const x0 = box.x + fs * 3.6, x1 = box.x + box.w - fs * 0.8, y0 = box.y + box.h - fs * 3, y1 = box.y + fs * 0.6;
+  const tlo = Math.min(...ts) / 1.6, thi = Math.max(...ts) * 1.6, l0 = Math.log10(tlo), l1 = Math.log10(thi);
+  return { x0, x1, y0, y1, tlo, thi,
+    sx: t => x0 + (Math.log10(t) - l0) / (l1 - l0) * (x1 - x0),
+    sy: invert ? v => y1 + (v - ylo) / (yhi - ylo) * (y0 - y1) : v => y0 - (v - ylo) / (yhi - ylo) * (y0 - y1) };
+}
+function stepPath(g, F, yOf) {
+  F = [...F].sort((a, b) => a.t - b.t);
+  let d = `M${g.sx(F[0].t)} ${g.sy(yOf(F[0]))}`;
+  for (let i = 1; i < F.length; i++) d += `H${g.sx(F[i].t)}V${g.sy(yOf(F[i]))}`;
+  return d;
+}
+
+function legend(parts, P, x, y, fs, keys) {
+  let lx = x;
+  for (const k of keys) {
+    parts.push(marker(SYS[k].shape, lx + fs * 0.4, y - fs * 0.32, fs * 0.36, colorOf(k, P), P.bg));
+    parts.push(`<text x="${lx + fs * 1.1}" y="${y}" font-size="${fs}" fill="${P.ink2}">${esc(SYS[k].name)}</text>`);
+    lx += fs * 1.1 + tw(SYS[k].name, fs) + fs * 1.3;
+  }
+  lx += fs * 0.6;
+  parts.push(marker("circle", lx + fs * 0.4, y - fs * 0.32, fs * 0.36, P.ink2, P.bg, true));
+  parts.push(`<text x="${lx + fs * 1.1}" y="${y}" font-size="${fs}" fill="${P.ink2}">on its query's frontier</text>`);
+  lx += fs * 1.1 + tw("on its query's frontier", fs) + fs * 1.3;
+  parts.push(marker("circle", lx + fs * 0.4, y - fs * 0.32, fs * 0.36, P.ink2, P.bg, false));
+  parts.push(`<text x="${lx + fs * 1.1}" y="${y}" font-size="${fs}" fill="${P.ink2}">dominated</text>`);
+}
+
+function header(parts, P, title, sub) {
+  const ts = title.length > 70 ? 28 : 34;
+  parts.push(`<text x="${M}" y="68" font-size="${ts}" font-weight="600" fill="${P.ink}">${esc(title.length > 92 ? title.slice(0, 90) + "…" : title)}</text>`);
+  parts.push(`<text x="${M}" y="104" font-size="19" fill="${P.ink2}">${esc(sub)}</text>`);
+}
+
+/* ---------- per-system profiles (one line per system) ---------- */
+// Per query, each system is compared with the best of the four: slowdown = runtime / fastest runtime,
+// quality gap = best quality - own quality. A system's line gives the share of queries within x of the best.
+function profileData(sc) {
+  const qs = DATA.queries.filter(e => !sc || e.sc === sc), R = {};
+  for (const s of BASE) R[s] = { r: [], g: [] };
+  for (const e of qs) {
+    const tmin = Math.min(...e.pts.map(p => p.t)), ymax = Math.max(...e.pts.map(p => qscore(p.v, e.m)));
+    for (const p of e.pts) { R[p.sys].r.push(p.t / tmin); R[p.sys].g.push(Math.max(0, ymax - qscore(p.v, e.m))); }
+  }
+  for (const s of BASE) {
+    const { r, g } = R[s], n = r.length;
+    Object.assign(R[s], { n, fastest: r.filter(x => x <= 1 + 1e-9).length, within2: r.filter(x => x <= 2 + 1e-9).length, medR: median(r),
+      best: g.filter(x => x <= 1e-9).length, within05: g.filter(x => x <= 0.05 + 1e-9).length, medG: median(g), meanG: g.reduce((a, b) => a + b, 0) / n });
+  }
+  return { qs, R };
+}
+function median(a) { const b = [...a].sort((x, y) => x - y), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; }
+const fmtX = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
+function profilePanel(parts, P, box, fs, o) {
+  const x0 = box.x + fs * 3.6, x1 = box.x + box.w - fs * 0.8, y0 = box.y + box.h - fs * 3, y1 = box.y + fs * 2.6;
+  const sy = v => y0 - v * (y0 - y1);
+  parts.push(`<text x="${x0}" y="${box.y + fs * 0.9}" font-size="${fs * 1.05}" font-weight="600" fill="${P.ink}">${esc(o.title)}</text>`);
+  for (const t of o.ticks) {
+    parts.push(`<line x1="${o.sx(t)}" y1="${y1}" x2="${o.sx(t)}" y2="${y0}" stroke="${P.grid}" stroke-width="1"/>`);
+    parts.push(`<text x="${o.sx(t)}" y="${y0 + fs * 1.25}" font-size="${fs * 0.82}" fill="${P.muted}" text-anchor="middle">${o.tick(t)}</text>`);
+  }
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    parts.push(`<line x1="${x0}" y1="${sy(v)}" x2="${x1}" y2="${sy(v)}" stroke="${P.grid}" stroke-width="1"/>`);
+    parts.push(`<text x="${x0 - fs * 0.5}" y="${sy(v) + fs * 0.3}" font-size="${fs * 0.82}" fill="${P.muted}" text-anchor="end">${Math.round(v * 100)}%</text>`);
+  }
+  parts.push(`<path d="M${x0} ${y1}V${y0}H${x1}" fill="none" stroke="${P.rule}" stroke-width="1.2"/>`);
+  parts.push(`<text x="${(x0 + x1) / 2}" y="${y0 + fs * 2.5}" font-size="${fs * 0.86}" fill="${P.ink2}" text-anchor="middle">${esc(o.xlabel)}</text>`);
+  parts.push(`<text transform="translate(${x0 - fs * 2.7} ${(y0 + y1) / 2}) rotate(-90)" font-size="${fs * 0.86}" fill="${P.ink2}" text-anchor="middle">share of queries</text>`);
+  if (o.extra) o.extra(x0, x1, y0, y1);
+  for (const s of [...BASE].reverse()) {   // Skein last, on top where lines coincide
+    // non-finite values (joint profile: queries outside the quality tolerance) never count, so the line plateaus below 100%
+    const all = o.vals(s), n = all.length, vals = all.filter(Number.isFinite).sort((a, b) => a - b), m = vals.length;
+    let d = `M${x0} ${sy(0)}`, k = 0;
+    for (let i = 0; i < m; i++) { k++; if (i + 1 < m && vals[i + 1] === vals[i]) continue; d += `H${o.sx(vals[i])}V${sy(k / n)}`; }
+    d += `H${x1}`;
+    parts.push(`<path d="${d}" fill="none" stroke="${P.bg}" stroke-width="7" stroke-linejoin="round"/>`);
+    parts.push(`<path d="${d}" fill="none" stroke="${colorOf(s, P)}" stroke-width="3.2" stroke-linejoin="round"/>`);
+    const mid = o.mid(s);
+    if (Number.isFinite(mid)) parts.push(marker(SYS[s].shape, o.sx(mid), sy(0.5), 8, colorOf(s, P), P.bg));   // median query
+  }
+}
+function renderProfile(v, P, size) {
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${size ? size[0] : W}" height="${size ? size[1] : H}" font-family="${FONT}">`, `<rect width="${W}" height="${H}" fill="${P.bg}"/>`];
+  const { qs, R } = profileData(v.sc), meta = v.sc && DATA.scen[v.sc];
+  header(parts, P, v.sc ? `${v.sc}: how close each system gets to the best, per query` : "All SemBench queries: how close each system gets to the best",
+    `${qs.length} queries${meta ? ` · ${meta.scale} · ${meta.mod}` : " across 5 scenarios"} · higher and further left is better · gemma-4-26B-A4B-it`);
+  let lx = M;
+  for (const k of BASE) {
+    parts.push(marker(SYS[k].shape, lx + 7, 144 - 5.5, 6.5, colorOf(k, P), P.bg));
+    parts.push(`<text x="${lx + 19}" y="144" font-size="17" fill="${P.ink2}">${esc(SYS[k].name)}</text>`);
+    lx += 19 + tw(SYS[k].name, 17) + 24;
+  }
+  parts.push(`<text x="${lx + 8}" y="144" font-size="17" fill="${P.muted}">marker = median query</text>`);
+  const fs = 18, top = 172, h = H - top - 56, w = (W - 2 * (M - 20) - 40) / 2;
+  const rhi = Math.max(2, Math.max(...BASE.flatMap(s => R[s].r)) * 1.3);
+  const bA = { x: M - 20, y: top, w, h }, xa0 = bA.x + fs * 3.6, xa1 = bA.x + bA.w - fs * 0.8;
+  profilePanel(parts, P, bA, fs, { title: "Runtime: within x-fold of the fastest", xlabel: "slowdown vs the fastest system on the query (log scale)",
+    ticks: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter(t => t <= rhi), tick: t => `${t}×`,
+    sx: r => xa0 + Math.log10(Math.max(1, r)) / Math.log10(rhi) * (xa1 - xa0), vals: s => R[s].r, mid: s => R[s].medR });
+  const ghi = Math.max(0.1, Math.ceil((Math.max(...BASE.flatMap(s => R[s].g)) + 0.02) * 10) / 10);
+  const bB = { x: M - 20 + w + 40, y: top, w, h }, xb0 = bB.x + fs * 3.6, xb1 = bB.x + bB.w - fs * 0.8;
+  const stp = ghi > 0.6 ? 0.2 : 0.1, gt = [];
+  for (let t = 0; t <= ghi + 1e-9; t += stp) gt.push(+t.toFixed(2));
+  profilePanel(parts, P, bB, fs, { title: "Quality: within x of the best", xlabel: "quality gap to the best system on the query (F1, accuracy or 1 − RE)",
+    ticks: gt, tick: t => t.toFixed(1), sx: g => xb0 + g / ghi * (xb1 - xb0), vals: s => R[s].g, mid: s => R[s].medG });
+  parts.push(`<text x="${M}" y="${H - 18}" font-size="16" fill="${P.ink2}">${esc(`At x, a line shows the share of the system's ${qs.length} queries where it is within x of the best of the four; its start height is the share where it is the best. Optimised Skein plans are not included.`)}</text>`);
+  parts.push(`</svg>`);
+  return parts.join("");
+}
+
+/* ---------- joint profile: fast AND accurate on the same query ---------- */
+// A query counts for a system at slowdown x only if the system is within x of the fastest AND within tau of the best quality.
+// rho = Spearman rank correlation between the system's slowdown and its quality gap over the queries.
+function spearman(a, b) {
+  const rank = v => { const o = v.map((x, i) => i).sort((i, j) => v[i] - v[j]), r = new Array(v.length); for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && v[o[j + 1]] === v[o[i]]) j++; for (let k = i; k <= j; k++) r[o[k]] = (i + j) / 2; i = j + 1; } return r; };
+  const x = rank(a), y = rank(b), n = x.length, mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n;
+  let c = 0, vx = 0, vy = 0;
+  for (let i = 0; i < n; i++) { c += (x[i] - mx) * (y[i] - my); vx += (x[i] - mx) ** 2; vy += (y[i] - my) ** 2; }
+  return vx && vy ? c / Math.sqrt(vx * vy) : NaN;
+}
+const FAST = 2, fmtRho = r => Number.isFinite(r) ? (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(2) : "n/a";
+function jointData(sc, tau) {
+  const { qs, R } = profileData(sc), J = {};
+  for (const s of BASE) {
+    const { r, g, n } = R[s], ok = g.map(x => x <= tau + 1e-9), fast = r.map(x => x <= FAST + 1e-9), vals = r.map((x, i) => ok[i] ? x : Infinity);
+    const cnt = (f, q) => r.filter((_, i) => fast[i] === f && ok[i] === q).length;
+    J[s] = { n, vals, mid: median(vals), rho: spearman(r, g), close: ok.filter(Boolean).length,
+      fastClose: cnt(true, true), fastWorse: cnt(true, false), slowClose: cnt(false, true), slowWorse: cnt(false, false) };
+  }
+  return { qs, R, J };
+}
+function renderJoint(v, P, size) {
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${size ? size[0] : W}" height="${size ? size[1] : H}" font-family="${FONT}">`, `<rect width="${W}" height="${H}" fill="${P.bg}"/>`];
+  const tau = jointTau, { qs, R, J } = jointData(v.sc, tau), meta = v.sc && DATA.scen[v.sc];
+  header(parts, P, v.sc ? `${v.sc}: fast and accurate on the same query?` : "All SemBench queries: fast and accurate on the same query?",
+    `${qs.length} queries${meta ? ` · ${meta.scale} · ${meta.mod}` : " across 5 scenarios"} · a query counts only if within x of the fastest and within τ = ${tau} of the best quality`);
+  let lx = M;
+  for (const k of BASE) {
+    parts.push(marker(SYS[k].shape, lx + 7, 144 - 5.5, 6.5, colorOf(k, P), P.bg));
+    parts.push(`<text x="${lx + 19}" y="144" font-size="17" fill="${P.ink2}">${esc(SYS[k].name)}</text>`);
+    lx += 19 + tw(SYS[k].name, 17) + 24;
+  }
+  parts.push(`<text x="${lx + 8}" y="144" font-size="17" fill="${P.muted}">marker = median query (none if fewer than half are within τ)</text>`);
+  const fs = 18, top = 172, box = { x: M - 20, y: top, w: 1150, h: H - top - 56 }, xa0 = box.x + fs * 3.6, xa1 = box.x + box.w - fs * 0.8;
+  const rhi = Math.max(2, Math.max(...BASE.flatMap(s => R[s].r)) * 1.3), sx = r => xa0 + Math.log10(Math.max(1, r)) / Math.log10(rhi) * (xa1 - xa0);
+  profilePanel(parts, P, box, fs, { title: `Within x-fold of the fastest and within ${tau} of the best quality`, xlabel: "slowdown vs the fastest system on the query (log scale)",
+    ticks: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter(t => t <= rhi), tick: t => `${t}×`, sx, vals: s => J[s].vals, mid: s => J[s].mid,
+    extra: (x0, x1, y0, y1) => {
+      parts.push(`<line x1="${sx(FAST)}" y1="${y1}" x2="${sx(FAST)}" y2="${y0}" stroke="${P.ink2}" stroke-width="1.4" stroke-dasharray="5 5"/>`);
+      parts.push(`<text x="${sx(FAST) + 6}" y="${y1 + 14}" font-size="14" fill="${P.ink2}">“fast” = within ${FAST}×</text>`);
+    } });
+  // side panel: correlation + 2×2 split per system
+  const sx0 = 1210;
+  parts.push(`<text x="${sx0}" y="200" font-size="19" font-weight="600" fill="${P.ink}">Speed vs quality per query</text>`);
+  parts.push(`<text x="${sx0}" y="224" font-size="15" fill="${P.ink2}">ρ = rank corr. of slowdown and gap</text>`);
+  BASE.forEach((s, i) => {
+    const y = 266 + i * 74, j = J[s];
+    parts.push(marker(SYS[s].shape, sx0 + 7, y - 6, 6.5, colorOf(s, P), P.bg));
+    parts.push(`<text x="${sx0 + 22}" y="${y}" font-size="16" fill="${P.ink}">${esc(SYS[s].name)}</text>`);
+    parts.push(`<text x="${W - 40}" y="${y}" font-size="16" font-weight="600" fill="${P.ink}" text-anchor="end">ρ ${fmtRho(j.rho)}</text>`);
+    parts.push(`<text x="${sx0 + 22}" y="${y + 21}" font-size="14" fill="${P.muted}">fast + close ${j.fastClose} · fast, worse ${j.fastWorse}</text>`);
+    parts.push(`<text x="${sx0 + 22}" y="${y + 40}" font-size="14" fill="${P.muted}">slow, close ${j.slowClose} · slow + worse ${j.slowWorse}</text>`);
+  });
+  noteLines(parts, P, sx0, 266 + 4 * 74 + 6, [`fast = within ${FAST}× of the fastest;`, `close = within ${tau} of the best.`, "ρ < 0: its slower queries are", "its more accurate ones;", "ρ ≈ 0: speed and quality", "are unrelated."]);
+  parts.push(`<text x="${M}" y="${H - 18}" font-size="16" fill="${P.ink2}">${esc(`A line's final height is the share of the ${qs.length} queries within τ of the best; how fast it rises shows how quickly it gets there on those same queries. Optimised Skein plans are not included.`)}</text>`);
+  parts.push(`</svg>`);
+  return parts.join("");
+}
+
+/* ---------- relative scatter: every query on one scale, best of the four = (1×, 0) ---------- */
+function relPoints(sc) {
+  const qs = DATA.queries.filter(e => !sc || e.sc === sc), pts = [];
+  for (const e of qs) {
+    const tmin = Math.min(...e.pts.map(p => p.t)), ymax = Math.max(...e.pts.map(p => qscore(p.v, e.m)));
+    for (const p of e.pts) pts.push({ ...p, e, r: p.t / tmin, g: Math.max(0, ymax - qscore(p.v, e.m)) });
+  }
+  return { qs, pts };
+}
+function quantile(a, q) { const b = [...a].sort((x, y) => x - y), i = (b.length - 1) * q, lo = Math.floor(i); return b[lo] + (b[Math.ceil(i)] - b[lo]) * (i - lo); }
+function renderRel(v, P, size) {
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${size ? size[0] : W}" height="${size ? size[1] : H}" font-family="${FONT}">`, `<rect width="${W}" height="${H}" fill="${P.bg}"/>`];
+  const { qs, pts } = relPoints(v.sc), meta = v.sc && DATA.scen[v.sc];
+  header(parts, P, v.sc ? `${v.sc}: every query relative to its best system` : "All SemBench queries, relative to the best system per query",
+    `${qs.length} queries${meta ? ` · ${meta.scale} · ${meta.mod}` : " across 5 scenarios"} · top left = fastest and best on that query · gemma-4-26B-A4B-it`);
+  let lx = M;
+  for (const k of BASE) {
+    parts.push(marker(SYS[k].shape, lx + 7, 144 - 5.5, 6.5, colorOf(k, P), P.bg));
+    parts.push(`<text x="${lx + 19}" y="144" font-size="17" fill="${P.ink2}">${esc(SYS[k].name)}</text>`);
+    lx += 19 + tw(SYS[k].name, 17) + 24;
+  }
+  parts.push(`<text x="${lx + 8}" y="144" font-size="17" fill="${P.muted}">box = middle 50% of queries · large mark = median</text>`);
+  const fs = 18, box = { x: M - 20, y: 168, w: 1150, h: H - 168 - 56 };
+  const x0 = box.x + fs * 3.6, x1 = box.x + box.w - fs * 0.8, y0 = box.y + box.h - fs * 3, y1 = box.y + fs * 0.9;
+  const rhi = Math.max(2, Math.max(...pts.map(p => p.r)) * 1.3), rlo = 1 / 1.15, l0 = Math.log10(rlo), l1 = Math.log10(rhi);
+  const ghi = Math.max(0.1, Math.ceil((Math.max(...pts.map(p => p.g)) + 0.02) * 10) / 10), glo = -0.03;
+  const sx = r => x0 + (Math.log10(r) - l0) / (l1 - l0) * (x1 - x0), sy = g => y1 + (g - glo) / (ghi - glo) * (y0 - y1);
+  for (const t of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter(t => t <= rhi)) {
+    parts.push(`<line x1="${sx(t)}" y1="${y1}" x2="${sx(t)}" y2="${y0}" stroke="${t === 1 ? P.rule : P.grid}" stroke-width="${t === 1 ? 1.5 : 1}"/>`);
+    parts.push(`<text x="${sx(t)}" y="${y0 + fs * 1.25}" font-size="${fs * 0.82}" fill="${P.muted}" text-anchor="middle">${t}×</text>`);
+  }
+  const stp = ghi > 0.6 ? 0.2 : 0.1;
+  for (let t = 0; t <= ghi + 1e-9; t += stp) {
+    const tt = +t.toFixed(2);
+    parts.push(`<line x1="${x0}" y1="${sy(tt)}" x2="${x1}" y2="${sy(tt)}" stroke="${tt === 0 ? P.rule : P.grid}" stroke-width="${tt === 0 ? 1.5 : 1}"/>`);
+    parts.push(`<text x="${x0 - fs * 0.5}" y="${sy(tt) + fs * 0.3}" font-size="${fs * 0.82}" fill="${P.muted}" text-anchor="end">${tt === 0 ? "0" : "−" + tt.toFixed(1)}</text>`);
+  }
+  parts.push(`<path d="M${x0} ${y1}V${y0}H${x1}" fill="none" stroke="${P.rule}" stroke-width="1.2"/>`);
+  parts.push(`<text x="${(x0 + x1) / 2}" y="${y0 + fs * 2.5}" font-size="${fs * 0.86}" fill="${P.ink2}" text-anchor="middle">slowdown vs the fastest system on the query (log scale) · faster ←</text>`);
+  parts.push(`<text transform="translate(${x0 - fs * 2.9} ${(y0 + y1) / 2}) rotate(-90)" font-size="${fs * 0.86}" fill="${P.ink2}" text-anchor="middle">quality vs the best system on the query</text>`);
+  // per-system summary: interquartile box + median, drawn under the points
+  const sum = {};
+  for (const s of BASE) {
+    const mine = pts.filter(p => p.sys === s), R = mine.map(p => p.r), G = mine.map(p => p.g);
+    sum[s] = { r25: quantile(R, .25), r50: quantile(R, .5), r75: quantile(R, .75), g25: quantile(G, .25), g50: quantile(G, .5), g75: quantile(G, .75), meanG: G.reduce((a, b) => a + b, 0) / G.length, n: mine.length };
+    const q = sum[s], c = colorOf(s, P);
+    parts.push(`<rect x="${sx(q.r25)}" y="${sy(q.g25)}" width="${Math.max(2, sx(q.r75) - sx(q.r25))}" height="${Math.max(2, sy(q.g75) - sy(q.g25))}" fill="${c}" fill-opacity="0.12" stroke="${c}" stroke-width="2.4" rx="3"/>`);
+  }
+  // points, overlapping ones spread on a small ring so ties stay visible
+  const pos = pts.map(p => ({ x: sx(p.r), y: sy(p.g) })), groups = {};
+  pos.forEach((q, i) => { const k = `${Math.round(q.x / 6)},${Math.round(q.y / 6)}`; (groups[k] = groups[k] || []).push(i); });
+  for (const ids of Object.values(groups)) if (ids.length > 1) ids.forEach((i, j) => { const a = 2 * Math.PI * j / ids.length; pos[i].x += 7 * Math.cos(a); pos[i].y += 7 * Math.sin(a); });
+  const r = v.sc ? 7.5 : 5.5;
+  pts.forEach((p, i) => parts.push(`<g class="pt" data-q="${qid(p.e)}" data-i="${i}" style="cursor:pointer" opacity="0.75">${marker(SYS[p.sys].shape, pos[i].x, pos[i].y, r, colorOf(p.sys, P), P.bg, true)}<circle cx="${pos[i].x}" cy="${pos[i].y}" r="${r + 5}" fill="${P.bg}" fill-opacity="0"/></g>`));
+  for (const s of BASE) parts.push(marker(SYS[s].shape, sx(sum[s].r50), sy(sum[s].g50), 13, colorOf(s, P), P.bg));
+  // side panel
+  const sx0 = 1210;
+  parts.push(`<text x="${sx0}" y="200" font-size="19" font-weight="600" fill="${P.ink}">Median query</text>`);
+  parts.push(`<text x="${sx0}" y="224" font-size="15" fill="${P.ink2}">slowdown · quality gap (middle 50%)</text>`);
+  [...BASE].sort((a, b) => sum[a].r50 - sum[b].r50).forEach((s, i) => {
+    const y = 266 + i * 62, q = sum[s];
+    parts.push(marker(SYS[s].shape, sx0 + 7, y - 6, 6.5, colorOf(s, P), P.bg));
+    parts.push(`<text x="${sx0 + 22}" y="${y}" font-size="16" fill="${P.ink}">${esc(SYS[s].name)}</text>`);
+    parts.push(`<text x="${W - 40}" y="${y}" font-size="16" font-weight="600" fill="${P.ink}" text-anchor="end">${fmtX(q.r50)} · ${q.g50.toFixed(2)}</text>`);
+    parts.push(`<text x="${sx0 + 22}" y="${y + 22}" font-size="14" fill="${P.muted}">${fmtX(q.r25)}–${fmtX(q.r75)} · ${q.g25.toFixed(2)}–${q.g75.toFixed(2)} · mean gap ${q.meanG.toFixed(2)}</text>`);
+  });
+  noteLines(parts, P, sx0, 266 + 4 * 62 + 10, ["Each query is rescaled so its", "fastest system sits at 1× and", "its best quality at 0. Hover a", "mark for its query; click to", "open it. Ties are spread on a", "small ring. Optimised Skein", "plans are not included."]);
+  parts.push(`<text x="${M}" y="${H - 18}" font-size="16" fill="${P.ink2}">${esc("Box: from the 25th to the 75th percentile of the system's queries on each axis; a flat box means at least half its queries tie the best quality.")}</text>`);
+  parts.push(`</svg>`);
+  return parts.join("");
+}
+
+function renderSVG(v, P, size) {
+  if (v.kind === "rel") return renderRel(v, P, size);
+  if (v.kind === "profile") return renderProfile(v, P, size);
+  if (v.kind === "joint") return renderJoint(v, P, size);
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${size ? size[0] : W}" height="${size ? size[1] : H}" font-family="${FONT}">`, `<rect width="${W}" height="${H}" fill="${P.bg}"/>`];
+  if (v.kind === "cloud") {
+    const { qs, pts } = cloudPoints(v.sc, showOpt), meta = v.sc && DATA.scen[v.sc];
+    header(parts, P, v.sc ? `${v.sc}: every query, every system` : "All SemBench queries, every system",
+      v.sc ? `${qs.length} queries · ${meta.scale} · ${meta.mod} · gemma-4-26B-A4B-it` : `39 queries across 5 scenarios · ${pts.length} measurements · gemma-4-26B-A4B-it`);
+    const keys = BASE.concat(pts.some(p => SYS[p.sys].color) ? ["skein_proxy", "skein_cascade"] : []);
+    legend(parts, P, M, 144, 17, keys);
+    const fs = 18, g = geom({ x: M - 20, y: 168, w: 1150, h: H - 168 - 40 }, fs, pts.map(p => p.t), 0, 1.04);
+    axes(parts, P, g, fs, [0, 0.2, 0.4, 0.6, 0.8, 1.0], "quality: F1, accuracy or 1 − RE");
+    // per-query frontier lines: faint in a scenario, hidden in the all-scenario view until hover
+    for (const e of qs) {
+      const F = pts.filter(p => p.e === e && p.on);
+      if (F.length > 1) parts.push(`<path class="ql" data-q="${qid(e)}" d="${stepPath(g, F, p => p.y)}" fill="none" stroke="${P.ink}" stroke-width="1.6" stroke-linejoin="round" opacity="${v.sc ? 0.22 : 0}"/>`);
+    }
+    const r = v.sc ? 8.5 : 6.5;
+    const order = pts.map((p, i) => i).sort((a, b) => pts[a].on - pts[b].on);
+    for (const i of order) {
+      const p = pts[i], cx = g.sx(p.t), cy = g.sy(p.y);
+      parts.push(`<g class="pt" data-q="${qid(p.e)}" data-i="${i}" style="cursor:pointer">${marker(SYS[p.sys].shape, cx, cy, r, colorOf(p.sys, P), P.bg, p.on)}<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="${P.bg}" fill-opacity="0"/></g>`);
+    }
+    // side panel: hypervolume + frontier counts (4-system comparison)
+    const { c, a, U, n } = frontierCounts(v.sc);
+    sidePanel(parts, P, "Dominated area", `hypervolume, mean of ${n} queries`, BASE.map(s => ({ sys: s, v: a[s] })).sort((x, y) => y.v - x.v), 1, (sx0, sw, y) => {
+      parts.push(`<text x="${sx0}" y="${y - 6}" font-size="14" fill="${P.ink2}">all four together (frontier): ${U.toFixed(2)}</text>`);
+      y += 34;
+      parts.push(`<text x="${sx0}" y="${y}" font-size="19" font-weight="600" fill="${P.ink}">On the frontier of</text>`);
+      BASE.forEach((s, i) => {
+        const yy = y + 34 + i * 28;
+        parts.push(marker(SYS[s].shape, sx0 + 7, yy - 6, 6.5, colorOf(s, P), P.bg));
+        parts.push(`<text x="${sx0 + 22}" y="${yy}" font-size="16" fill="${P.ink}">${SYS[s].name}</text>`);
+        parts.push(`<text x="${W - 40}" y="${yy}" font-size="16" font-weight="600" fill="${P.ink}" text-anchor="end">${c[s]} / ${n} queries</text>`);
+      });
+      noteLines(parts, P, sx0, y + 34 + 4 * 28 + 10, ["Area: share of each query's", "runtime × quality box that a", "system dominates (1 = fastest", "and perfect). Optimised Skein", "plans are not counted here."]);
+    });
+  } else {
+    const e = v.e, meta = DATA.scen[e.sc], pts = queryPoints(e, showOpt), F = pts.filter(p => p.on), RE = e.m === "RE";
+    header(parts, P, `${e.sc} ${e.q}: ${stripMd(e.task)}`, `${meta.scale} · ${meta.mod} · ${RE ? "relative error, lower is better" : (e.m === "acc" ? "accuracy" : "F1") + ", higher is better"}`);
+    legend(parts, P, M, 144, 17, pts.map(p => p.sys));
+    const fs = 20;
+    const g = geom({ x: M - 20, y: 168, w: 1150, h: H - 168 - 56 }, fs, pts.map(p => p.t), 0, 1.04);
+    axes(parts, P, g, fs, [0, 0.2, 0.4, 0.6, 0.8, 1.0], RE ? "quality: 1 − relative error" : e.m === "acc" ? "accuracy" : "F1");
+    // frontier hypervolume (union of dominated rectangles), shaded
+    const Fs = [...F].sort((a, b) => a.t - b.t);
+    let hv = `M${g.sx(Fs[0].t)} ${g.sy(0)}V${g.sy(Fs[0].y)}`;
+    for (let i = 1; i < Fs.length; i++) hv += `H${g.sx(Fs[i].t)}V${g.sy(Fs[i].y)}`;
+    hv += `H${g.x1}V${g.sy(0)}Z`;
+    parts.push(`<path d="${hv}" fill="${P.ink}" fill-opacity="0.06"/>`);
+    // each point's own dominated rectangle (reference corner: slowest edge, quality 0)
+    pts.forEach((p, i) => parts.push(`<rect class="hvr" data-i="${i}" x="${g.sx(p.t)}" y="${g.sy(p.y)}" width="${g.x1 - g.sx(p.t)}" height="${g.sy(0) - g.sy(p.y)}" fill="${colorOf(p.sys, P)}" fill-opacity="0" stroke="${colorOf(p.sys, P)}" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 5"/>`));
+    if (F.length > 1) parts.push(`<path d="${stepPath(g, F, p => p.y)}" fill="none" stroke="${P.ink}" stroke-width="2" stroke-opacity="0.7" stroke-linejoin="round"/>`);
+    const items = pts.map(p => ({ p, cx: g.sx(p.t), cy: g.sy(p.y), r: 11, text: `${SYS[p.sys].name} · ${fmtT(p.t)} · ${RE ? "RE " : ""}${fmtV(p.v)}` }));
+    const labs = placeLabels(items, 18, { x: g.x0 + 2, y: g.y1 - 10, w: g.x1 - g.x0, h: g.y0 - g.y1 + 10 });
+    items.forEach((it, i) => {
+      parts.push(`<g class="pt" data-q="${qid(e)}" data-i="${i}">${marker(SYS[it.p.sys].shape, it.cx, it.cy, it.r, colorOf(it.p.sys, P), P.bg, it.p.on)}<circle cx="${it.cx}" cy="${it.cy}" r="${it.r + 8}" fill="${P.bg}" fill-opacity="0"/></g>`);
+      const L = labs[i];
+      parts.push(`<text x="${L.x}" y="${L.y}" font-size="18" font-weight="${it.p.on ? 600 : 400}" fill="${it.p.on ? P.ink : P.muted}" text-anchor="${L.a}" paint-order="stroke" stroke="${P.bg}" stroke-width="4" stroke-linejoin="round">${esc(it.text)}</text>`);
+    });
+    const U = unionArea(pts);
+    sidePanel(parts, P, "Dominated area", "hypervolume, share of the box", pts.map(p => ({ sys: p.sys, v: p.area })).sort((x, y) => y.v - x.v), 1, (sx0, sw, y) => {
+      parts.push(`<text x="${sx0}" y="${y - 6}" font-size="14" fill="${P.ink2}">all points together (frontier): ${U.toFixed(2)}</text>`);
+      noteLines(parts, P, sx0, y + 30, ["Dashed box: the region a", "point dominates, from the", "slowest edge at quality 0.", "Grey: the frontier's area."]);
+    });
+    const foot = F.length === 1 ? `${SYS[F[0].sys].name} is both the fastest and the most accurate here, so the frontier is a single point.` : `Frontier, fastest first: ${Fs.map(p => SYS[p.sys].name).join(" → ")}.`;
+    parts.push(`<text x="${M}" y="${H - 18}" font-size="16" fill="${P.ink2}">${esc(foot + (e.opt.length && showOpt ? " Skein + proxy / + cascade are optimised plans, not part of the system comparison." : ""))}</text>`);
+  }
+  parts.push(`</svg>`);
+  return parts.join("");
+}
+
+function placeLabels(items, fs, box) {
+  const placed = [], res = [];
+  const marks = items.map(it => ({ x0: it.cx - it.r - 3, y0: it.cy - it.r - 3, x1: it.cx + it.r + 3, y1: it.cy + it.r + 3 }));
+  const hit = (b, L) => L.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  const order = items.map((_, i) => i).sort((a, b) => (items[b].p.on - items[a].p.on) || (items[a].cx - items[b].cx));
+  for (const i of order) {
+    const it = items[i], w = tw(it.text, fs), gp = it.r + 7;
+    const C = [[it.cx + gp, it.cy + fs * 0.35, "start"], [it.cx - gp, it.cy + fs * 0.35, "end"], [it.cx, it.cy - gp - 1, "middle"], [it.cx, it.cy + gp + fs * 0.85, "middle"],
+      [it.cx + gp * 0.8, it.cy - gp * 0.9, "start"], [it.cx - gp * 0.8, it.cy - gp * 0.9, "end"], [it.cx + gp * 0.8, it.cy + gp + fs * 0.5, "start"], [it.cx - gp * 0.8, it.cy + gp + fs * 0.5, "end"],
+      [it.cx, it.cy - gp - fs * 1.1, "middle"], [it.cx, it.cy + gp + fs * 2, "middle"], [it.cx + gp, it.cy - fs * 1.2, "start"], [it.cx - gp, it.cy + fs * 1.8, "end"]];
+    let pick = null;
+    for (const [x, y, a] of C) {
+      const x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2, b = { x0: x0 - 2, y0: y - fs * 0.85, x1: x0 + w + 2, y1: y + fs * 0.25 };
+      if (b.x0 < box.x || b.x1 > box.x + box.w || b.y0 < box.y || b.y1 > box.y + box.h) continue;
+      if (!hit(b, placed) && !hit(b, marks.filter((_, j) => j !== i))) { pick = { x, y, a, b }; break; }
+    }
+    if (!pick) { const [x, y, a] = C[0]; pick = { x, y, a, b: { x0: x, y0: y - fs, x1: x + w, y1: y } }; }
+    placed.push(pick.b); res[i] = pick;
+  }
+  return res;
+}
+
+/* ---------- screen palette ---------- */
+function screenPalette() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  return { bg: g("--surface"), ink: g("--ink"), ink2: g("--ink-2"), muted: g("--muted"), rule: g("--rule"), grid: g("--grid"),
+    skein: g("--skein"), flock: g("--flock"), lotus: g("--lotus"), palimpzest: g("--palimpzest") };
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+let PTS = [];
+function render() {
+  const v = VIEW_BY_ID[current], P = screenPalette();
+  PTS = v.kind === "cloud" ? cloudPoints(v.sc, showOpt).pts : v.kind === "rel" ? relPoints(v.sc).pts : v.kind === "query" ? queryPoints(v.e, showOpt) : [];
+  $("chart").innerHTML = renderSVG(v, P);
+  $("pos").textContent = `${VIEWS.indexOf(v) + 1}/${VIEWS.length}`;
+  const sc = v.sc;
+  $("scen").innerHTML = [["all", "All scenarios"], ...SCEN.map(s => [s, s])].map(([id, lab]) => `<button type="button" data-view="${SUMMARY_KINDS.includes(v.kind) ? id + "-" + v.kind : id}" aria-pressed="${id === (sc || "all")}">${lab}</button>`).join("");
+  const qs = DATA.queries.filter(e => !sc || e.sc === sc);
+  $("qsel").innerHTML = `<option value="${sc || "all"}">${sc ? `All ${qs.length} queries` : "All 39 queries"}</option>` +
+    `<option value="${sc || "all"}-rel"${v.kind === "rel" ? " selected" : ""}>Relative to best (scatter)</option>` +
+    `<option value="${sc || "all"}-profile"${v.kind === "profile" ? " selected" : ""}>Per-system lines (profiles)</option>` +
+    `<option value="${sc || "all"}-joint"${v.kind === "joint" ? " selected" : ""}>Joint profile (speed and quality together)</option>` +
+    qs.map(e => `<option value="${qid(e)}"${v.id === qid(e) ? " selected" : ""}>${sc ? "" : e.sc + " "}${e.q} · ${esc(stripMd(e.task).slice(0, 56))}${e.opt.length ? " ★" : ""}</option>`).join("");
+  $("tau").hidden = v.kind !== "joint";
+  $("tau").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.tau === jointTau)));
+  $("opt-wrap").hidden = SUMMARY_KINDS.includes(v.kind) ||!qs.some(e => e.opt.length) || (v.kind === "query" && !v.e.opt.length);
+  renderTable(v, P);
+  wireHover(v);
+}
+function swatch(sys, P, on = true) { return `<svg class="sw" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true">${marker(SYS[sys].shape, 16, 16, 9, colorOf(sys, P), P.bg, on)}</svg>`; }
+function renderTable(v, P) {
+  if (v.kind === "joint") {
+    const { J } = jointData(v.sc, jointTau);
+    $("tbl").innerHTML = `<thead><tr><th>System</th><th class="num">ρ (slowdown, gap)</th><th class="num">Fast + close</th><th class="num">Fast, worse</th><th class="num">Slow, close</th><th class="num">Slow + worse</th><th class="num">Within τ = ${jointTau}</th></tr></thead><tbody>` +
+      BASE.map(s => { const j = J[s]; return `<tr><td>${swatch(s, P)}${SYS[s].name}</td><td class="num">${fmtRho(j.rho)}</td><td class="num">${j.fastClose}/${j.n}</td><td class="num">${j.fastWorse}/${j.n}</td><td class="num">${j.slowClose}/${j.n}</td><td class="num">${j.slowWorse}/${j.n}</td><td class="num">${j.close}/${j.n}</td></tr>`; }).join("") +
+      `</tbody><tfoot><tr><th colspan="7">Fast = within ${FAST}× of the fastest system on the query; close = within τ = ${jointTau} of the best quality on the query.</th></tr></tfoot>`;
+    return;
+  }
+  if (v.kind === "profile" || v.kind === "rel") {
+    const { R } = profileData(v.sc), n = R.skein.n;
+    $("tbl").innerHTML = `<thead><tr><th>System</th><th class="num">Fastest on</th><th class="num">Within 2× of fastest</th><th class="num">Median slowdown</th><th class="num">Best quality on</th><th class="num">Within 0.05 of best</th><th class="num">Mean quality gap</th></tr></thead><tbody>` +
+      BASE.map(s => { const r = R[s]; return `<tr><td>${swatch(s, P)}${SYS[s].name}</td><td class="num">${r.fastest}/${n}</td><td class="num">${r.within2}/${n}</td><td class="num">${fmtX(r.medR)}</td><td class="num">${r.best}/${n}</td><td class="num">${r.within05}/${n}</td><td class="num">${r.meanG.toFixed(3)}</td></tr>`; }).join("") + "</tbody>";
+    return;
+  }
+  if (v.kind === "cloud") {
+    const qs = DATA.queries.filter(e => !v.sc || e.sc === v.sc);
+    $("tbl").innerHTML = `<thead><tr><th>Query</th><th>Task</th><th>Metric</th>${BASE.map(s => `<th class="num">${swatch(s, P)}${SYS[s].name}</th>`).join("")}</tr></thead><tbody>` +
+      qs.map(e => { const pts = queryPoints(e, false); return `<tr data-view="${qid(e)}"><td>${v.sc ? "" : e.sc + " "}${e.q}</td><td class="task" title="${esc(stripMd(e.task))}">${esc(stripMd(e.task))}</td><td>${e.m}</td>${BASE.map(s => { const p = pts.find(p => p.sys === s); return `<td class="num ${p.on ? "on" : "dom"}">${p.on ? "● " : ""}${fmtT(p.t)} · ${fmtV(p.v)}</td>`; }).join("")}</tr>`; }).join("") + "</tbody>" +
+      (() => { const { c, a, n } = frontierCounts(v.sc); return `<tfoot><tr><th colspan="3">Mean dominated area · frontier count</th>${BASE.map(s => `<td class="num on">${a[s].toFixed(2)} · ${c[s]}/${n}</td>`).join("")}</tr></tfoot>`; })();
+    return;
+  }
+  const pts = queryPoints(v.e, showOpt);
+  $("tbl").innerHTML = `<thead><tr><th>System</th><th class="num">Runtime</th><th class="num">${v.e.m}</th><th class="num">Dominated area</th><th>Pareto</th></tr></thead><tbody>` +
+    [...pts].sort((a, b) => a.t - b.t).map(p => `<tr><td>${swatch(p.sys, P, p.on)}${esc(SYS[p.sys].long || SYS[p.sys].name)}</td><td class="num">${fmtT(p.t)}</td><td class="num">${fmtV(p.v)}</td><td class="num">${p.area.toFixed(2)}</td><td>${p.on ? "on frontier" : "dominated"}</td></tr>`).join("") + "</tbody>";
+}
+function wireHover(v) {
+  const svg = $("chart").querySelector("svg"), tip = $("tip"), stage = $("stage");
+  svg.querySelectorAll(".pt").forEach(g => {
+    g.addEventListener("pointerenter", () => {
+      const p = PTS[+g.dataset.i], e = p.e;
+      if (v.kind === "cloud" || v.kind === "rel") { svg.classList.add("focusing"); svg.querySelectorAll(`[data-q="${g.dataset.q}"]`).forEach(o => o.classList.add("hl")); }
+      if (v.kind === "query") { const r = svg.querySelector(`.hvr[data-i="${g.dataset.i}"]`); if (r) { r.setAttribute("fill-opacity", "0.14"); r.setAttribute("stroke-opacity", "1"); } }
+      tip.innerHTML = v.kind === "rel" ? `<b>${esc(SYS[p.sys].name)}</b> · ${esc(e.sc)} ${e.q}<br><span class="sub">${esc(stripMd(e.task))}</span><br><span class="mono">${fmtX(p.r)} the fastest · quality gap ${p.g.toFixed(2)}<br>${fmtT(p.t)} · ${e.m} ${fmtV(p.v)}</span>` : `<b>${esc(SYS[p.sys].long || SYS[p.sys].name)}</b> · ${esc(e.sc)} ${e.q}<br><span class="sub">${esc(stripMd(e.task))}</span><br><span class="mono">${fmtT(p.t)} · ${e.m} ${fmtV(p.v)} · area ${p.area.toFixed(2)}<br>${p.on ? "on frontier" : "dominated"}</span>`;
+      tip.hidden = false;
+      const r = stage.getBoundingClientRect(), b = g.getBoundingClientRect();
+      tip.style.left = Math.min(b.right - r.left + 8, r.width - 310) + "px"; tip.style.top = Math.max(6, b.top - r.top - tip.offsetHeight - 4) + "px";
+    });
+    g.addEventListener("pointerleave", () => { tip.hidden = true; svg.classList.remove("focusing"); svg.querySelectorAll(".hvr").forEach(r => { r.setAttribute("fill-opacity", "0"); r.setAttribute("stroke-opacity", "0.55"); }); svg.querySelectorAll(".hl").forEach(o => o.classList.remove("hl")); });
+    if (v.kind === "cloud" || v.kind === "rel") g.addEventListener("click", () => go(g.dataset.q));
+  });
+}
+function go(id) {
+  if (!VIEW_BY_ID[id]) id = "all";
+  current = id; $("tip").hidden = true;
+  if (location.hash.slice(1) !== id) { try { history.replaceState(null, "", "#" + id); } catch (e) {} }
+  render();
+}
+function step(d) { const i = VIEWS.findIndex(v => v.id === current); go(VIEWS[(i + d + VIEWS.length) % VIEWS.length].id); }
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-view]"); if (b) go(b.dataset.view); });
+$("qsel").addEventListener("change", ev => go(ev.target.value));
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+$("opt-toggle").addEventListener("change", ev => { showOpt = ev.target.checked; render(); });
+$("tau").addEventListener("click", ev => { const b = ev.target.closest("[data-tau]"); if (b) { jointTau = +b.dataset.tau; render(); } });
+document.addEventListener("keydown", ev => {
+  if (ev.target.matches("input, select, textarea")) return;
+  if (ev.key === "ArrowRight" || ev.key === "PageDown") { ev.preventDefault(); step(1); }
+  else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { ev.preventDefault(); step(-1); }
+  else if (ev.key === "Home") go("all");
+  else if (ev.key === "f" || ev.key === "F") present();
+});
+function present() {
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  const st = $("stage");
+  (st.requestFullscreen ? st.requestFullscreen() : Promise.reject()).catch(() => setStatus("Full screen isn't available here; use the browser's full-screen mode instead."));
+}
+$("btn-present").addEventListener("click", present);
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== current) go(h); });
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
+new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+function setStatus(s) { $("status").textContent = s; }
+
+/* ---------- export (light, 16:9) ---------- */
+function svgToPng(svgStr, pw, ph) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
+    img.onload = () => { const c = document.createElement("canvas"); c.width = pw; c.height = ph; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, pw, ph); x.drawImage(img, 0, 0, pw, ph); URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png"); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("render")); };
+    img.src = url;
+  });
+}
+const blobToDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+let downloads = null;
+async function saveFile(filename, data) {
+  try { await downloads.save({ filename, data }); setStatus(`Saved ${filename}.`); }
+  catch (e) { setStatus(e && e.code === "declined" ? "Save cancelled." : `Could not save ${filename} (${(e && e.code) || "error"}).`); }
+}
+$("btn-png").addEventListener("click", async () => saveFile(`sembench-pareto-${current}.png`, await svgToPng(renderSVG(VIEW_BY_ID[current], LIGHT, [3200, 1800]), 3200, 1800)));
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("could not load the slide library")); document.head.appendChild(s); }); }
+function notesFor(v) {
+  if (v.kind === "joint") { const { J } = jointData(v.sc, jointTau); return `Fast = within ${FAST}× of the fastest; close = within ${jointTau} of the best quality.\n` + BASE.map(s => { const j = J[s]; return `${SYS[s].name}: rho ${fmtRho(j.rho)}; fast + close ${j.fastClose}/${j.n}, fast but worse ${j.fastWorse}, slow but close ${j.slowClose}, slow and worse ${j.slowWorse}`; }).join("\n"); }
+  if (v.kind === "profile" || v.kind === "rel") { const { R } = profileData(v.sc); return BASE.map(s => { const r = R[s]; return `${SYS[s].name}: fastest on ${r.fastest}/${r.n}, within 2× on ${r.within2}/${r.n}, median slowdown ${fmtX(r.medR)}; best quality on ${r.best}/${r.n}, within 0.05 on ${r.within05}/${r.n}, mean gap ${r.meanG.toFixed(3)}`; }).join("\n"); }
+  if (v.kind === "cloud") { const { c, a, U, n } = frontierCounts(v.sc); return `Mean dominated area (hypervolume, ${n} queries): ` + BASE.map(s => `${SYS[s].name} ${a[s].toFixed(2)}`).join(", ") + `; frontier ${U.toFixed(2)}.\nOn the frontier: ` + BASE.map(s => `${SYS[s].name} ${c[s]}/${n}`).join(", "); }
+  return queryPoints(v.e, showOpt).map(p => `${SYS[p.sys].long || SYS[p.sys].name}: ${fmtT(p.t)}, ${v.e.m} ${fmtV(p.v)}, area ${p.area.toFixed(2)}${p.on ? " (frontier)" : ""}`).join("\n");
+}
+$("btn-pptx").addEventListener("click", async ev => {
+  const btn = ev.currentTarget; btn.disabled = true;
+  try {
+    if (!window.PptxGenJS) { setStatus("Loading the slide library…"); await loadScript("https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"); }
+    const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.title = "SemBench Pareto frontier";
+    for (let i = 0; i < VIEWS.length; i++) {
+      setStatus(`Rendering slide ${i + 1} of ${VIEWS.length}…`);
+      const png = await svgToPng(renderSVG(VIEWS[i], LIGHT, [2400, 1350]), 2400, 1350);
+      const s = pptx.addSlide(); s.addImage({ data: await blobToDataURL(png), x: 0, y: 0, w: 13.333, h: 7.5 }); s.addNotes(notesFor(VIEWS[i]));
+    }
+    setStatus("Packing the deck…");
+    await saveFile("sembench-pareto.pptx", await pptx.write({ outputType: "blob" }));
+  } catch (e) { setStatus("Could not build the deck: " + (e.message || e)); }
+  btn.disabled = false;
+});
+
+go(location.hash.slice(1) || "all");
+(async () => {
+  try { downloads = window.claude?.use ? await window.claude.use("downloads") : null; } catch (e) { downloads = null; }
+  if (downloads) { $("btn-png").hidden = false; $("btn-pptx").hidden = false; }
+})();
+</script>
+
+</body></html>
