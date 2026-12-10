@@ -109,14 +109,14 @@ BoundStatement duck_bind(ClientContext& context, Binder& binder, OperatorExtensi
 
 void SkeinExtension::Load(ExtensionLoader& loader) { LoadInternal(loader); }
 
-std::string SkeinExtension::Name() { return "skein"; }
+std::string SkeinExtension::Name() { return "semantic_duck"; }
 std::string SkeinExtension::Version() const { return "v0.3.0"; }
 
 }// namespace duckdb
 
 extern "C" {
 
-DUCKDB_CPP_EXTENSION_ENTRY(skein, loader) {
+DUCKDB_CPP_EXTENSION_ENTRY(semantic_duck, loader) {
     duckdb::LoadInternal(loader);
 }
 }

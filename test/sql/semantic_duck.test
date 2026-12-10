@@ -1,8 +1,8 @@
-# name: test/sql/skein.test
-# description: skein loads, its DDL parses, and its functions bind without a provider
+# name: test/sql/semantic_duck.test
+# description: semantic_duck loads, its DDL parses, and its functions bind without a provider
 # group: [sql]
 
-require skein
+require semantic_duck
 
 statement ok
 CREATE LOCAL PROMPT('ci_prompt', 'hello');

@@ -29,7 +29,7 @@ jobs:
     with:
       duckdb_version: v2.0.0
       ci_tools_version: v2.0-cyanoptera
-      extension_name: skein
+      extension_name: semantic_duck
       # The async LLM client needs threads + libcurl, which the WASM targets lack.
       exclude_archs: 'wasm_mvp;wasm_eh;wasm_threads'
       # Build the full platform matrix on every run (PRs default to a reduced set),

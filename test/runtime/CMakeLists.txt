@@ -120,7 +120,7 @@ target_compile_options(flock_sem_filter_vllm_integration PRIVATE
 
 target_link_libraries(flock_sem_filter_vllm_integration PRIVATE
     $<$<CXX_COMPILER_ID:GNU>:-Wl,--start-group>
-    skein_extension
+    semantic_duck_extension
     core_functions_extension
     json_extension
     parquet_extension
@@ -147,7 +147,7 @@ target_compile_options(flock_sem_extract_vllm_integration PRIVATE
 
 target_link_libraries(flock_sem_extract_vllm_integration PRIVATE
     $<$<CXX_COMPILER_ID:GNU>:-Wl,--start-group>
-    skein_extension
+    semantic_duck_extension
     core_functions_extension
     json_extension
     parquet_extension
@@ -182,7 +182,7 @@ target_link_libraries(flock_semantic_config_tests PRIVATE
     GTest::gtest
     GTest::gmock
     $<$<CXX_COMPILER_ID:GNU>:-Wl,--start-group>
-    skein_extension
+    semantic_duck_extension
     core_functions_extension
     json_extension
     parquet_extension
