@@ -2,6 +2,8 @@
 
 **Skein: topology-aware semantic query processing in DuckDB with local LLMs**
 
+`semantic_duck` is the DuckDB community extension implementing Skein (paper forthcoming; link to follow).
+
 Skein runs semantic filters and extractions (`llm_filter`, `llm_complete`) over text and image columns directly in SQL, against local, OpenAI-compatible LLM servers such as vLLM. It executes them as asynchronous physical operators, decoupled from DuckDB's morsel-driven parallel execution. Skein builds on [Flock](https://github.com/dais-polymtl/flock)'s SQL interface and model/prompt management, and was developed as part of an MSc thesis at ETH Zurich.
 
 ## What it does
@@ -13,12 +15,14 @@ Skein runs semantic filters and extractions (`llm_filter`, `llm_complete`) over 
 
 ## Install
 
-Skein is distributed as a DuckDB community extension (DuckDB 2.0; a build for DuckDB 1.5 is also provided):
+Skein is distributed as the DuckDB community extension `semantic_duck` (DuckDB 2.0; a build for DuckDB 1.5 is also provided):
 
 ```sql
-INSTALL skein FROM community;
-LOAD skein;
+INSTALL semantic_duck FROM community;
+LOAD semantic_duck;
 ```
+
+Note: the `skein` community extension is an unrelated project.
 
 Skein registers the same SQL functions and secret types as Flock, so the two extensions cannot be loaded in the same session. Models and prompts are stored in `~/.duckdb/skein_storage/skein.db`.
 
